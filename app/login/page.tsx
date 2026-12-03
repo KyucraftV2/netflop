@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { loginWithAuthentik } from "@/app/actions/auth";
+import { loginWithOidc } from "@/app/actions/auth";
 import { safeNextPath } from "@/lib/utils";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { currentUser } from "@/lib/auth-guard";
+import { accessGroup } from "@/lib/auth-rules";
 
 export const metadata: Metadata = { title: "Connexion" };
 
 const ERRORS: Record<string, string> = {
   AccessDenied:
-    "Ton compte n'a pas accès à Netflop. Demande à l'administrateur de t'ajouter au groupe « netflop ».",
+    "Ton compte n'a pas accès à Netflop. Demande à l'administrateur de t'ajouter au groupe « {group} ».",
   Configuration: "Le service d'authentification est mal configuré. Préviens l'administrateur.",
   Verification: "Le lien de connexion a expiré. Réessaie.",
 };
@@ -22,7 +23,9 @@ export default async function LoginPage({
 }) {
   const { error, logout, next } = await searchParams;
   if (!error && (await currentUser())) redirect("/");
-  const message = error ? (ERRORS[error] ?? "La connexion a échoué. Réessaie.") : null;
+  const message = error
+    ? (ERRORS[error] ?? "La connexion a échoué. Réessaie.").replace("{group}", accessGroup())
+    : null;
 
   return (
     <main className="safe-px flex min-h-dvh flex-col items-center justify-center bg-[radial-gradient(ellipse_at_top,#3a0a0d_0%,#141414_60%)]">
@@ -42,7 +45,7 @@ export default async function LoginPage({
             Tu es déconnecté. À bientôt !
           </p>
         ) : null}
-        <form action={loginWithAuthentik} className="mt-6">
+        <form action={loginWithOidc} className="mt-6">
           <input type="hidden" name="next" value={safeNextPath(next)} />
           <Button type="submit" size="lg" className="w-full">
             Se connecter

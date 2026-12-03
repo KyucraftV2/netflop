@@ -62,7 +62,7 @@ const serverSchema = z
     // Suivi (étape 5)
     TRACKER_INTERVAL_SECONDS: z.coerce.number().int().min(5).max(600).default(30),
     PAUSED_STOP_MINUTES: z.coerce.number().min(1).max(600).default(30),
-    // Sécurité : revérification des droits Authentik des sessions actives
+    // Sécurité : revérification des droits OIDC des sessions actives
     ACCESS_RECHECK_MINUTES: z.coerce.number().min(1).max(1440).default(15),
   })
   .refine((c) => c.SLOT_PORTS.length >= c.MAX_ACTIVE_BROWSERS, {

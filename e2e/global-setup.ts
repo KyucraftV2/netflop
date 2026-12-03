@@ -18,7 +18,7 @@ export default async function globalSetup() {
   const [alice] = await db
     .insert(schema.users)
     .values({
-      authentikSub: "sub-alice",
+      oidcSub: "sub-alice",
       slug: "alice",
       name: "Alice",
       displayName: "Alice",

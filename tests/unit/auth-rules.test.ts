@@ -1,13 +1,14 @@
-import { describe, expect, it } from "vitest";
-import {
-  authentikEndSessionUrl,
-  authentikIssuer,
-  hasAccess,
-  roleFromGroups,
-} from "@/lib/auth-rules";
+import { afterEach, describe, expect, it } from "vitest";
+import { groupsFromClaims, hasAccess, parseClaims, roleFromGroups } from "@/lib/auth-rules";
 
-describe("règles d'accès Authentik", () => {
-  it("exige le groupe netflop", () => {
+const ENV_KEYS = ["NETFLOP_ACCESS_GROUP", "NETFLOP_ADMIN_GROUP", "AUTH_OIDC_GROUPS_CLAIM"];
+
+describe("règles d'accès OIDC", () => {
+  afterEach(() => {
+    for (const k of ENV_KEYS) delete process.env[k];
+  });
+
+  it("exige le groupe d'accès (netflop par défaut)", () => {
     expect(hasAccess({ groups: ["netflop"] })).toBe(true);
     expect(hasAccess({ groups: ["netflop-admins"] })).toBe(false);
     expect(hasAccess({ groups: [] })).toBe(false);
@@ -15,22 +16,32 @@ describe("règles d'accès Authentik", () => {
     expect(hasAccess(null)).toBe(false);
   });
 
-  it("admin si groupe netflop-admins", () => {
+  it("admin si groupe admin (netflop-admins par défaut)", () => {
     expect(roleFromGroups(["netflop", "netflop-admins"])).toBe("admin");
     expect(roleFromGroups(["netflop"])).toBe("user");
     expect(roleFromGroups(undefined)).toBe("user");
   });
 
-  it("issuer et end-session dérivés d'AUTHENTIK_URL", () => {
-    process.env.AUTHENTIK_URL = "https://auth.example.org/";
-    delete process.env.AUTH_AUTHENTIK_ISSUER;
-    process.env.AUTH_URL = "https://netflop.example.org";
-    expect(authentikIssuer()).toBe("https://auth.example.org/application/o/netflop/");
-    const url = new URL(authentikEndSessionUrl("idtok"));
-    expect(url.pathname).toBe("/application/o/netflop/end-session/");
-    expect(url.searchParams.get("id_token_hint")).toBe("idtok");
-    expect(url.searchParams.get("post_logout_redirect_uri")).toBe(
-      "https://netflop.example.org/login?logout=1",
-    );
+  it("noms de groupes réglables", () => {
+    process.env.NETFLOP_ACCESS_GROUP = "streaming";
+    process.env.NETFLOP_ADMIN_GROUP = "streaming-admin";
+    expect(hasAccess({ groups: ["netflop"] })).toBe(false);
+    expect(hasAccess({ groups: ["streaming"] })).toBe(true);
+    expect(roleFromGroups(["streaming", "streaming-admin"])).toBe("admin");
+  });
+
+  it("claim de groupes réglable, chaîne seule acceptée", () => {
+    expect(groupsFromClaims({ groups: ["a", 3, "b"] })).toEqual(["a", "b"]);
+    expect(groupsFromClaims({ groups: "a" })).toEqual(["a"]);
+    expect(groupsFromClaims({})).toBeNull();
+    process.env.AUTH_OIDC_GROUPS_CLAIM = "roles";
+    expect(groupsFromClaims({ groups: ["a"], roles: ["netflop"] })).toEqual(["netflop"]);
+    const claims = parseClaims({ sub: "s1", preferred_username: "alice", roles: ["netflop"] });
+    expect(claims?.groups).toEqual(["netflop"]);
+    expect(hasAccess(claims)).toBe(true);
+  });
+
+  it("refuse un profil sans sub", () => {
+    expect(parseClaims({ preferred_username: "alice" })).toBeNull();
   });
 });

@@ -71,6 +71,13 @@
       "when": 1794934933430,
       "tag": "0009_regarder_ensemble",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796295720154,
+      "tag": "0010_oidc_generique",
+      "breakpoints": true
     }
   ]
 }

@@ -1,14 +1,40 @@
 import { z } from "zod";
 
 /**
- * Règles d'accès et de profil Authentik, sans dépendance à Next.js (testables).
+ * Règles d'accès et de profil OIDC, sans dépendance à Next.js (testables).
+ * Groupes et nom du claim de groupes réglables (NETFLOP_ACCESS_GROUP,
+ * NETFLOP_ADMIN_GROUP, AUTH_OIDC_GROUPS_CLAIM).
  */
 
-export const ACCESS_GROUP = "netflop";
-export const ADMIN_GROUP = "netflop-admins";
 export const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
 
-/** Claims Authentik utilisés (le reste est ignoré). */
+type Env = Record<string, string | undefined>;
+
+export function accessGroup(env: Env = process.env): string {
+  return env.NETFLOP_ACCESS_GROUP?.trim() || "netflop";
+}
+
+export function adminGroup(env: Env = process.env): string {
+  return env.NETFLOP_ADMIN_GROUP?.trim() || "netflop-admins";
+}
+
+export function groupsClaim(env: Env = process.env): string {
+  return env.AUTH_OIDC_GROUPS_CLAIM?.trim() || "groups";
+}
+
+/**
+ * Groupes lus dans le claim configuré. Une chaîne seule est acceptée (certains
+ * fournisseurs n'envoient pas de tableau pour un seul groupe).
+ */
+export function groupsFromClaims(raw: unknown, env: Env = process.env): string[] | null {
+  if (!raw || typeof raw !== "object") return null;
+  const value = (raw as Record<string, unknown>)[groupsClaim(env)];
+  if (typeof value === "string") return [value];
+  if (Array.isArray(value)) return value.filter((g): g is string => typeof g === "string");
+  return null;
+}
+
+/** Claims OIDC utilisés (le reste est ignoré). */
 const claimsSchema = z.object({
   sub: z.string().min(1),
   email: z.string().nullish(),
@@ -21,16 +47,16 @@ const claimsSchema = z.object({
 export type Claims = z.infer<typeof claimsSchema>;
 
 export function parseClaims(profile: unknown): Claims | null {
-  const r = claimsSchema.safeParse(profile);
-  return r.success ? r.data : null;
+  const r = claimsSchema.omit({ groups: true }).safeParse(profile);
+  return r.success ? { ...r.data, groups: groupsFromClaims(profile) } : null;
 }
 
 export function hasAccess(claims: Pick<Claims, "groups"> | null): boolean {
-  return Boolean(claims?.groups?.includes(ACCESS_GROUP));
+  return Boolean(claims?.groups?.includes(accessGroup()));
 }
 
 export function roleFromGroups(groups: string[] | null | undefined): "user" | "admin" {
-  return groups?.includes(ADMIN_GROUP) ? "admin" : "user";
+  return groups?.includes(adminGroup()) ? "admin" : "user";
 }
 
 export function profileFields(c: Claims) {
@@ -43,19 +69,4 @@ export function profileFields(c: Claims) {
     avatarUrl: c.picture ?? null,
     role: roleFromGroups(c.groups),
   };
-}
-
-export function authentikIssuer(): string {
-  if (process.env.AUTH_AUTHENTIK_ISSUER) return process.env.AUTH_AUTHENTIK_ISSUER;
-  const base = (process.env.AUTHENTIK_URL ?? "").replace(/\/+$/, "");
-  return `${base}/application/o/netflop/`;
-}
-
-/** URL de déconnexion complète côté Authentik (end-session OIDC). */
-export function authentikEndSessionUrl(idToken: string | null): string {
-  const url = new URL("end-session/", authentikIssuer());
-  if (idToken) url.searchParams.set("id_token_hint", idToken);
-  const hub = process.env.AUTH_URL ?? `https://${process.env.HUB_DOMAIN ?? "localhost"}`;
-  url.searchParams.set("post_logout_redirect_uri", new URL("/login?logout=1", hub).toString());
-  return url.toString();
 }

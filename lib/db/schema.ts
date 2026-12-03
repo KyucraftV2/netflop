@@ -42,7 +42,7 @@ export const users = pgTable("user", {
   emailVerified: timestamp("emailVerified", { mode: "date", withTimezone: true }),
   image: text("image"),
   // Champs Netflop
-  authentikSub: text("authentik_sub").notNull().unique(),
+  oidcSub: text("oidc_sub").notNull().unique(),
   /** ^[a-z0-9_-]{1,32}$ — JAMAIS modifié après création (conteneur, volume, /b/<slug>). */
   slug: text("slug").notNull().unique(),
   displayName: text("display_name").notNull(),

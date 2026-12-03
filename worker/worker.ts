@@ -45,7 +45,7 @@ async function main(): Promise<void> {
   const r = await lc.reconcile();
   log.info("réconciliation initiale", r);
 
-  // Sécurité : droits Authentik revérifiés (retrait du groupe → accès coupé).
+  // Sécurité : droits OIDC revérifiés (retrait du groupe → accès coupé).
   const access = createAccessRevalidator({
     intervalMinutes: cfg.ACCESS_RECHECK_MINUTES,
     stopBrowser: stopBrowserForUser,
