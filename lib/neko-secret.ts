@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto";
 /**
  * Mots de passe Neko propres à chaque séance, dérivés (HMAC) du secret serveur : rien
  * n'est stocké. Sans eux, un processus qui atteindrait le port de Neko (autre conteneur
- * compromis, réseau Traefik…) ne peut pas prendre le contrôle du navigateur d'un
+ * compromis, réseau du reverse proxy…) ne peut pas prendre le contrôle du navigateur d'un
  * utilisateur connecté à ses plateformes.
  */
 

@@ -10,7 +10,8 @@ export const dynamic = "force-dynamic";
 const log = logger("browser-auth");
 
 /**
- * forwardAuth Traefik pour /b/<slug>/… :
+ * Contrôle d'accès aux navigateurs /b/<slug>/…, appelé par la passerelle (lib/gateway.ts)
+ * avant chaque requête (même contrat qu'un forwardAuth) :
  *   401 sans session valide, 403 si <slug> n'est pas l'utilisateur connecté,
  *   200 + X-Netflop-User sinon (propriétaire, ou invité avec une invitation active :
  *   « Regarder ensemble », révocation prise en compte en 30 s au plus).
@@ -51,7 +52,7 @@ export async function GET(request: Request) {
       headers: { "Cache-Control": "no-store" },
     });
   } catch (err) {
-    log.error("forwardAuth en erreur", { error: errorMessage(err) });
+    log.error("contrôle d'accès navigateur en erreur", { error: errorMessage(err) });
     return new Response("Erreur", { status: 503 });
   }
 }

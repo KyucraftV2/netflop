@@ -1,0 +1,15 @@
+# Reverse proxy lancé dans Docker (Caddy, Nginx, HAProxy…) : il joint la passerelle par un
+# réseau partagé, sous le nom « netflop-gateway:3000 ».
+#   cp examples/docker-network.override.yml docker-compose.override.yml
+# Dans .env : PROXY_NETWORK = le réseau Docker du reverse proxy (docker network ls).
+services:
+  gateway:
+    ports: !reset [] # Docker Compose ≥ 2.24 ; sinon garde le port local (sans effet)
+    networks:
+      proxy:
+        aliases: [netflop-gateway]
+
+networks:
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:?PROXY_NETWORK manquant dans .env}

@@ -17,3 +17,6 @@ e2e/captures/
 # Documents internes (jamais publiés)
 AUDIT-SECURITE.md
 PROGRESS.md
+
+# Adaptation locale du compose (reverse proxy, voir examples/)
+/docker-compose.override.yml

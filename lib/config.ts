@@ -18,14 +18,6 @@ const serverSchema = z
     // Obligatoire, sans valeur par défaut : une instance ne doit jamais démarrer sur un
     // domaine d'exemple.
     HUB_DOMAIN: z.string().regex(/^[a-z0-9.-]+$/, "nom de domaine attendu"),
-    TRAEFIK_ENTRYPOINT: z
-      .string()
-      .regex(/^[a-zA-Z0-9_-]+$/)
-      .default("websecure"),
-    CERT_RESOLVER: z
-      .string()
-      .regex(/^[a-zA-Z0-9_-]+$/)
-      .default("myresolver"),
     PUBLIC_IP: ipv4,
     SLOT_PORTS: z
       .string()
@@ -35,7 +27,7 @@ const serverSchema = z
     MAX_ACTIVE_BROWSERS: z.coerce.number().int().min(1).max(32).default(3),
     DOCKER_PROXY_URL: z.url().default("http://docker-proxy:2375"),
     /**
-     * Réseau DÉDIÉ aux navigateurs (hub, worker, navigateurs, Traefik). Les navigateurs
+     * Réseau DÉDIÉ aux navigateurs (hub, worker, passerelle, navigateurs). Les navigateurs
      * n'ont accès à AUCUN autre réseau : ni Postgres, ni docker-proxy, ni les autres
      * services du VPS.
      */
