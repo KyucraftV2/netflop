@@ -1,8 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
-import webpush from "web-push";
+import { generateVAPIDKeys } from "web-push";
 
 // Clés VAPID jetables : active la section Notifications du profil pendant les tests.
-const vapid = webpush.generateVAPIDKeys();
+const vapid = generateVAPIDKeys();
 
 const PORT = 3200;
 const E2E_DATABASE_URL =
