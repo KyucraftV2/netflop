@@ -1,5 +1,5 @@
 import { and, eq, inArray } from "drizzle-orm";
-import webpush from "web-push";
+import { sendNotification } from "web-push";
 import { z } from "zod";
 import { getDb } from "./db";
 import { pushSubscriptions } from "./db/schema";
@@ -118,7 +118,7 @@ export type PushSender = (
 ) => Promise<void>;
 
 const defaultSender: PushSender = async (sub, payload, cfg) => {
-  await webpush.sendNotification(sub, payload, {
+  await sendNotification(sub, payload, {
     vapidDetails: { subject: cfg.subject, publicKey: cfg.publicKey, privateKey: cfg.privateKey },
     TTL: 24 * 60 * 60,
     timeout: 10_000,
