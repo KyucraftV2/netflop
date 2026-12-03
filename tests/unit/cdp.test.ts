@@ -65,7 +65,6 @@ describe("CDP (faux Chrome local)", () => {
   const opts = () => ({
     config: parseConfig({
       HUB_DOMAIN: "netflop.example.com",
-      TRAEFIK_NETWORK: "t",
       PUBLIC_IP: "203.0.113.1",
       SLOT_PORTS: "52000",
       MAX_ACTIVE_BROWSERS: "1",

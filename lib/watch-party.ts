@@ -10,7 +10,7 @@ import type { PlatformId } from "./platforms";
  *  - lien à usage unique : le premier membre qui l'ouvre devient l'invité ;
  *  - valable pour la séance en cours de l'hôte uniquement, et au plus INVITE_HOURS ;
  *  - l'invité rejoint Neko comme simple membre (mot de passe « user » de la séance) ;
- *  - aucun accès sans compte Netflop (page protégée + forwardAuth).
+ *  - aucun accès sans compte Netflop (page protégée + contrôle de la passerelle).
  */
 
 const log = logger("watch-party");
@@ -130,7 +130,7 @@ export async function acceptInvite(
 }
 
 /**
- * forwardAuth : <guestSlug> peut-il ouvrir /b/<hostSlug>/ ? Oui s'il a une invitation
+ * Contrôle d'accès : <guestSlug> peut-il ouvrir /b/<hostSlug>/ ? Oui s'il a une invitation
  * active pour la séance EN COURS de l'hôte.
  */
 export async function hasGuestAccess(

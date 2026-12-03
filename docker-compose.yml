@@ -25,10 +25,8 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+    # Jamais exposé directement : tout passe par la passerelle.
     networks:
-      traefik:
-        # Nom unique sur le réseau Traefik (utilisé par le forwardAuth).
-        aliases: [netflop-hub]
       internal: {}
       browsers:
         # IP fixe : seule adresse (avec le worker) autorisée sur le relais CDP des navigateurs.
@@ -43,23 +41,36 @@ services:
       timeout: 5s
       retries: 3
       start_period: 20s
-    labels:
-      traefik.enable: "true"
-      traefik.docker.network: ${TRAEFIK_NETWORK}
-      # Routeur principal du hub
-      traefik.http.routers.netflop.rule: Host(`${HUB_DOMAIN:?HUB_DOMAIN manquant dans .env}`)
-      traefik.http.routers.netflop.entrypoints: ${TRAEFIK_ENTRYPOINT:-websecure}
-      traefik.http.routers.netflop.tls: "true"
-      traefik.http.routers.netflop.tls.certresolver: ${CERT_RESOLVER}
-      traefik.http.routers.netflop.service: netflop
-      traefik.http.services.netflop.loadbalancer.server.port: "3000"
-      # Middleware forwardAuth utilisé par les routeurs /b/<user> des navigateurs
-      traefik.http.middlewares.netflop-browser-auth.forwardauth.address: http://netflop-hub:3000/api/browser-auth
-      traefik.http.middlewares.netflop-browser-auth.forwardauth.authResponseHeaders: X-Netflop-User
-      # En-têtes des navigateurs : seul le hub peut les afficher en iframe
-      traefik.http.middlewares.netflop-browser-headers.headers.contentSecurityPolicy: frame-ancestors https://${HUB_DOMAIN}
-      traefik.http.middlewares.netflop-browser-headers.headers.contentTypeNosniff: "true"
-      traefik.http.middlewares.netflop-browser-headers.headers.referrerPolicy: same-origin
+
+  # Seule entrée HTTP : le reverse proxy HTTPS (Traefik, Caddy, Nginx…) pointe ici.
+  # /b/<user>/ (HTTP + WebSocket) → contrôle d'accès par le hub puis navigateur Neko ;
+  # le reste → hub. Le reverse proxy n'a besoin d'aucun accès aux navigateurs.
+  gateway:
+    <<: *common
+    image: ${HUB_IMAGE:-ghcr.io/kyucraftv2/netflop-hub:latest}
+    command: ["node", "gateway.js"]
+    environment:
+      NETFLOP_HUB_URL: http://hub:3000
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    depends_on:
+      hub:
+        condition: service_started
+    ports:
+      # Par défaut, joignable seulement depuis la machine (reverse proxy installé sur l'hôte).
+      # Reverse proxy dans Docker : voir examples/ (réseau partagé, aucun port publié).
+      - ${NETFLOP_HTTP_BIND:-127.0.0.1:8080}:3000
+    networks:
+      browsers: {}
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
 
   worker:
     <<: *common
@@ -169,25 +180,22 @@ services:
     profiles: ["build"]
 
 networks:
-  traefik:
-    external: true
-    name: ${TRAEFIK_NETWORK}
   # Plan de contrôle : hub, worker, migrate, db, docker-proxy. AUCUN navigateur.
   # `internal: true` : pas d'accès Internet (db et docker-proxy n'en ont pas besoin).
   internal:
     name: netflop-internal
     driver: bridge
     internal: true
-  # Navigateurs + hub (.2) + worker (.3) + Traefik (à connecter, voir README).
+  # Navigateurs + hub (.2) + worker (.3) + passerelle.
   # Les navigateurs ne sont sur AUCUN autre réseau : ils ne voient ni Postgres,
-  # ni docker-proxy, ni les autres services de la machine présents sur le réseau Traefik.
+  # ni docker-proxy, ni le reverse proxy ou les autres services de la machine.
   browsers:
     name: netflop-browsers
     driver: bridge
     ipam:
       config:
         # .2-.3 : hub/worker ; .10-.127 : navigateurs (IP fixe = .10 + slot) ;
-        # .128-.254 : attribution automatique (Traefik).
+        # .128-.254 : attribution automatique (passerelle).
         - subnet: ${BROWSER_SUBNET_PREFIX:-172.30.250}.0/24
           ip_range: ${BROWSER_SUBNET_PREFIX:-172.30.250}.128/25
 

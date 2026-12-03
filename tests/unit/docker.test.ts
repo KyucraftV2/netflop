@@ -13,7 +13,6 @@ const creds = { adminPassword: "admin-secret", userPassword: "user-secret" };
 
 const cfg: ServerConfig = parseConfig({
   HUB_DOMAIN: "netflop.example.com",
-  TRAEFIK_NETWORK: "traefik_proxy",
   PUBLIC_IP: "203.0.113.10",
   SLOT_PORTS: "52000,52001,52002",
   MAX_ACTIVE_BROWSERS: "3",
@@ -52,9 +51,9 @@ describe("config", () => {
   });
 
   it("refuse une IP publique non remplie", () => {
-    expect(() =>
-      parseConfig({ TRAEFIK_NETWORK: "t", PUBLIC_IP: "<PUBLIC_IP>", SLOT_PORTS: "52000" }),
-    ).toThrow(/PUBLIC_IP/);
+    expect(() => parseConfig({ PUBLIC_IP: "<PUBLIC_IP>", SLOT_PORTS: "52000" })).toThrow(
+      /PUBLIC_IP/,
+    );
   });
 });
 
@@ -88,14 +87,13 @@ describe("spécification figée du conteneur", () => {
     expect(spec.labels["netflop.slot"]).toBe("1");
   });
 
-  it("route /b/alice/ avec slash final (pas de capture de /b/alice2/)", () => {
-    expect(spec.labels["traefik.http.routers.netflop-b-alice.rule"]).toBe(
-      "Host(`netflop.example.com`) && PathPrefix(`/b/alice/`)",
-    );
-    expect(spec.labels["traefik.http.routers.netflop-b-alice.middlewares"]).toBe(
-      "netflop-browser-auth@docker,netflop-browser-headers@docker",
-    );
-    expect(spec.labels["traefik.docker.network"]).toBe("netflop-browsers");
+  it("aucun label de reverse proxy : seule la passerelle joint le navigateur", () => {
+    expect(Object.keys(spec.labels).sort()).toEqual([
+      "netflop.managed",
+      "netflop.slot",
+      "netflop.user",
+    ]);
+    expect(spec.createBody.Hostname).toBe("neko-alice");
   });
 
   it("applique limites et isolation", () => {

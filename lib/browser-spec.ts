@@ -12,7 +12,7 @@ export const BROWSER_LABEL_MANAGED = "netflop.managed";
 export const BROWSER_LABEL_USER = "netflop.user";
 export const BROWSER_LABEL_SLOT = "netflop.slot";
 
-/** Port interne du relais socat → CDP (jamais publié, jamais routé par Traefik). */
+/** Port interne du relais socat → CDP (jamais publié, jamais routé par la passerelle). */
 export const CDP_RELAY_PORT = 9223;
 /** Port HTTP de Neko dans le conteneur. */
 export const NEKO_HTTP_PORT = 8080;
@@ -51,7 +51,6 @@ export function assertSlot(slot: unknown, cfg: ServerConfig): asserts slot is nu
 
 export const containerName = (user: string) => `neko-${user}`;
 export const profileVolumeName = (user: string) => `netflop-profile-${user}`;
-export const routerName = (user: string) => `netflop-b-${user}`;
 
 /** IP fixe du navigateur du slot n sur le réseau des navigateurs : <préfixe>.(10 + n). */
 export function internalIpForSlot(slot: number, cfg: ServerConfig): string {
@@ -125,26 +124,12 @@ export function buildBrowserSpec(
   const volumeName = profileVolumeName(user);
   const port = slotPort(slot, cfg);
   const internalIp = internalIpForSlot(slot, cfg);
-  const router = routerName(user);
   const pathPrefix = `/b/${user}`;
 
   const labels: Record<string, string> = {
     [BROWSER_LABEL_MANAGED]: "true",
     [BROWSER_LABEL_USER]: user,
     [BROWSER_LABEL_SLOT]: String(slot),
-
-    "traefik.enable": "true",
-    // Traefik joint le navigateur via le réseau dédié (Traefik doit y être connecté).
-    "traefik.docker.network": cfg.BROWSER_NETWORK,
-    // Slash final obligatoire : sans lui, /b/alice capterait aussi /b/alice2/...
-    [`traefik.http.routers.${router}.rule`]: `Host(\`${cfg.HUB_DOMAIN}\`) && PathPrefix(\`${pathPrefix}/\`)`,
-    [`traefik.http.routers.${router}.entrypoints`]: cfg.TRAEFIK_ENTRYPOINT,
-    [`traefik.http.routers.${router}.tls`]: "true",
-    [`traefik.http.routers.${router}.tls.certresolver`]: cfg.CERT_RESOLVER,
-    [`traefik.http.routers.${router}.middlewares`]:
-      "netflop-browser-auth@docker,netflop-browser-headers@docker",
-    [`traefik.http.routers.${router}.service`]: router,
-    [`traefik.http.services.${router}.loadbalancer.server.port`]: String(NEKO_HTTP_PORT),
   };
 
   const env: Record<string, string> = {
@@ -157,7 +142,7 @@ export function buildBrowserSpec(
     NEKO_WEBRTC_TCPMUX: String(port),
     NEKO_WEBRTC_NAT1TO1: cfg.PUBLIC_IP,
     NEKO_WEBRTC_ICELITE: "true",
-    // Accès contrôlé en amont par le forwardAuth Traefik ET par un mot de passe propre à
+    // Accès contrôlé en amont par la passerelle (contrôle du hub) ET par un mot de passe propre à
     // la séance (défense en profondeur : le port Neko reste joignable sur le réseau).
     NEKO_MEMBER_PROVIDER: "multiuser",
     NEKO_MEMBER_MULTIUSER_ADMIN_PASSWORD: credentials.adminPassword,

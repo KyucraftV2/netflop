@@ -73,7 +73,6 @@ describe.skipIf(!TEST_DB_URL)("suivi de visionnage (Postgres réel, Chrome simul
 
   beforeAll(async () => {
     process.env.DATABASE_URL = TEST_DB_URL;
-    process.env.TRAEFIK_NETWORK = "traefik";
     process.env.HUB_DOMAIN = "netflop.example.com";
     process.env.PUBLIC_IP = "203.0.113.10";
     process.env.SLOT_PORTS = "52000,52001,52002";

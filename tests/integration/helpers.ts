@@ -39,7 +39,6 @@ export async function createUsers(db: Db, slugs: string[]): Promise<Record<strin
 
 export const testConfig: ServerConfig = parseConfig({
   HUB_DOMAIN: "netflop.example.com",
-  TRAEFIK_NETWORK: "traefik",
   PUBLIC_IP: "203.0.113.10",
   SLOT_PORTS: "52000,52001,52002",
   MAX_ACTIVE_BROWSERS: "3",

@@ -7,7 +7,7 @@ import { validateNavigationUrl } from "./platforms";
 
 /**
  * Pilotage de Chrome par le protocole DevTools (CDP), via le relais socat du conteneur
- * (<IP interne fixe du slot>:9223). Ce port n'est ni publié ni routé par Traefik : seul
+ * (<IP interne fixe du slot>:9223). Ce port n'est ni publié ni routé par la passerelle : seul
  * le hub/worker, sur le réseau interne, peut l'atteindre.
  *
  * Toute navigation passe par validateNavigationUrl (https + domaine en liste blanche).
