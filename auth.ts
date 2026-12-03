@@ -2,14 +2,14 @@ import { DrizzleAdapter } from "@auth/drizzle-adapter";
 import { and, eq } from "drizzle-orm";
 import NextAuth, { type DefaultSession } from "next-auth";
 import type { Adapter, AdapterUser } from "next-auth/adapters";
-import Authentik from "next-auth/providers/authentik";
 import { getDb } from "@/lib/db";
 import { accounts, sessions, users, verificationTokens } from "@/lib/db/schema";
 import { invalidateBrowserAuthCache } from "@/lib/browser-auth";
 import { errorMessage, logger } from "@/lib/log";
 import { uniqueSlug } from "@/lib/slug";
+import { oidcClient, oidcIssuer, OIDC_PROVIDER_ID } from "@/lib/oidc";
 import {
-  authentikIssuer,
+  accessGroup,
   hasAccess,
   SESSION_MAX_AGE_SECONDS,
   parseClaims,
@@ -18,10 +18,8 @@ import {
 } from "@/lib/auth-rules";
 
 export {
-  ACCESS_GROUP,
-  ADMIN_GROUP,
-  authentikEndSessionUrl,
-  authentikIssuer,
+  accessGroup,
+  adminGroup,
   hasAccess,
   SESSION_MAX_AGE_SECONDS,
   roleFromGroups,
@@ -59,7 +57,7 @@ function netflopAdapter(): Adapter {
     async createUser(data) {
       const extra = data as AdapterUser & { claims?: Claims };
       const claims = extra.claims;
-      if (!claims) throw new Error("Claims Authentik absents");
+      if (!claims) throw new Error("Claims OIDC absents");
       const fields = profileFields(claims);
 
       for (let attempt = 0; attempt < 5; attempt++) {
@@ -73,7 +71,7 @@ function netflopAdapter(): Adapter {
         try {
           const [row] = await db
             .insert(users)
-            .values({ ...fields, authentikSub: claims.sub, slug, lastLoginAt: new Date() })
+            .values({ ...fields, oidcSub: claims.sub, slug, lastLoginAt: new Date() })
             .returning();
           if (!row) throw new Error("Insertion utilisateur vide");
           log.info("utilisateur créé", { slug, role: fields.role });
@@ -100,26 +98,28 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => ({
   },
   pages: { signIn: "/login", error: "/login" },
   providers: [
-    Authentik({
-      issuer: authentikIssuer(),
-      clientId: process.env.AUTH_AUTHENTIK_ID,
-      clientSecret: process.env.AUTH_AUTHENTIK_SECRET,
+    {
+      id: OIDC_PROVIDER_ID,
+      name: "SSO",
+      type: "oidc",
+      issuer: oidcIssuer(),
+      ...oidcClient(),
       // offline_access : refresh token, utilisé par le worker pour revérifier les droits.
       authorization: { params: { scope: "openid profile email offline_access" } },
       profile(profile) {
         const claims = parseClaims(profile);
-        if (!claims) throw new Error("Profil Authentik invalide");
+        if (!claims) throw new Error("Profil OIDC invalide");
         const f = profileFields(claims);
         // `claims` est transmis à createUser (adapter) ; non stocké tel quel.
         return { id: claims.sub, name: f.name, email: f.email, image: f.image, claims };
       },
-    }),
+    },
   ],
   callbacks: {
     signIn({ profile }) {
       const claims = parseClaims(profile);
       if (!hasAccess(claims)) {
-        log.warn("connexion refusée : hors du groupe netflop", {
+        log.warn(`connexion refusée : hors du groupe ${accessGroup()}`, {
           username: claims?.preferred_username ?? null,
         });
         return false; // → /login?error=AccessDenied
@@ -149,9 +149,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => ({
       const [row] = await db
         .update(users)
         .set({ ...profileFields(claims), lastLoginAt: new Date() })
-        .where(eq(users.authentikSub, claims.sub))
+        .where(eq(users.oidcSub, claims.sub))
         .returning({ id: users.id, slug: users.slug });
-      // Jetons frais (id_token pour la déconnexion Authentik).
+      // Jetons frais (id_token pour la déconnexion côté fournisseur).
       if (account && row) {
         await db
           .update(accounts)

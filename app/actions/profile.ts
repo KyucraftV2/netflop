@@ -4,7 +4,8 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { authentikEndSessionUrl, signOut } from "@/auth";
+import { signOut } from "@/auth";
+import { endSessionUrl, OIDC_PROVIDER_ID } from "@/lib/oidc";
 import { requireUser } from "@/lib/auth-guard";
 import { browserStateForSlug } from "@/lib/browser-lifecycle";
 import { getDb } from "@/lib/db";
@@ -128,14 +129,14 @@ export async function resetBrowser(input: { confirm: boolean }): Promise<ActionR
   };
 }
 
-/** Déconnexion complète : session Netflop supprimée, navigateur arrêté, puis Authentik. */
+/** Déconnexion complète : session Netflop supprimée, navigateur arrêté, puis fournisseur OIDC. */
 export async function logout(): Promise<void> {
   const user = await requireUser();
   const [acc] = await getDb()
     .select({ idToken: accounts.id_token })
     .from(accounts)
-    .where(and(eq(accounts.userId, user.id), eq(accounts.provider, "authentik")));
+    .where(and(eq(accounts.userId, user.id), eq(accounts.provider, OIDC_PROVIDER_ID)));
   // Déclenche events.signOut (arrêt du navigateur, purge du cache forwardAuth).
   await signOut({ redirect: false });
-  redirect(authentikEndSessionUrl(acc?.idToken ?? null));
+  redirect(await endSessionUrl(acc?.idToken ?? null));
 }

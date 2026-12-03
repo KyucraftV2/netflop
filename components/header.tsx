@@ -75,7 +75,7 @@ export function Header({ user, search }: { user: HeaderUser; search?: ReactNode 
 function Avatar({ user }: { user: HeaderUser }) {
   const initial = user.displayName.trim().charAt(0).toUpperCase() || "?";
   if (user.image) {
-    // eslint-disable-next-line @next/next/no-img-element -- avatar Authentik, domaine variable
+    // eslint-disable-next-line @next/next/no-img-element -- avatar du fournisseur OIDC, domaine variable
     return <img src={user.image} alt="" className="size-9 rounded-card object-cover" />;
   }
   return (

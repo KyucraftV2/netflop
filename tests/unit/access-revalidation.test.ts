@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { checkAccount, resetDiscoveryCache } from "@/lib/access-revalidation";
 
-const issuer = "https://auth.example.org/application/o/netflop/";
+const issuer = "https://id.example.org/";
 
-function authentik(opts: {
+function fournisseur(opts: {
   tokenStatus?: number;
   tokenError?: string;
   groups?: string[];
@@ -14,8 +14,8 @@ function authentik(opts: {
     if (opts.down) throw new Error("ECONNREFUSED");
     if (url.endsWith("/.well-known/openid-configuration")) {
       return Response.json({
-        token_endpoint: "https://auth.example.org/application/o/token/",
-        userinfo_endpoint: "https://auth.example.org/application/o/userinfo/",
+        token_endpoint: "https://id.example.org/token/",
+        userinfo_endpoint: "https://id.example.org/userinfo/",
       });
     }
     if (url.endsWith("/token/")) {
@@ -32,10 +32,10 @@ function authentik(opts: {
   }) as typeof fetch;
 }
 
-describe("revérification des droits Authentik", () => {
+describe("revérification des droits OIDC", () => {
   beforeEach(() => resetDiscoveryCache());
-  const deps = (o: Parameters<typeof authentik>[0]) => ({
-    fetcher: authentik(o),
+  const deps = (o: Parameters<typeof fournisseur>[0]) => ({
+    fetcher: fournisseur(o),
     issuer,
     clientId: "c",
     clientSecret: "s",
@@ -52,12 +52,12 @@ describe("revérification des droits Authentik", () => {
     expect(r.decision.action).toBe("revoke");
   });
 
-  it("révoque si Authentik refuse le refresh token (compte désactivé)", async () => {
+  it("révoque si le fournisseur refuse le refresh token (compte désactivé)", async () => {
     const r = await checkAccount("rt", deps({ tokenStatus: 400, tokenError: "invalid_grant" }));
     expect(r.decision.action).toBe("revoke");
   });
 
-  it("ne révoque PAS si Authentik est injoignable ou en erreur", async () => {
+  it("ne révoque PAS si le fournisseur est injoignable ou en erreur", async () => {
     expect((await checkAccount("rt", deps({ down: true }))).decision.action).toBe("skip");
     resetDiscoveryCache();
     expect((await checkAccount("rt", deps({ tokenStatus: 500 }))).decision.action).toBe("skip");

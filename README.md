@@ -59,7 +59,7 @@ virtuelle…
 | Reverse proxy  | Traefik v2 ou v3 avec le provider Docker. Il doit s'appeler `docker`, car les middlewares sont référencés en `@docker`                    |
 | HTTPS          | Un résolveur de certificats dans Traefik (Let's Encrypt, par exemple)                                                                     |
 | Nom de domaine | Un enregistrement DNS (ex. `netflop.example.com`) qui pointe vers la machine                                                              |
-| Identité       | Un serveur Authentik (voir [Configuration Authentik](#configuration-authentik))                                                           |
+| Identité       | Un fournisseur d'identité OpenID Connect (voir [Fournisseur d'identité](#fournisseur-didentité-oidc))                                     |
 | Réseau         | Une IPv4 publique joignable sur les ports WebRTC (UDP, plus TCP en secours), un par navigateur simultané                                  |
 | Catalogue      | Une clé d'API [TMDB](https://www.themoviedb.org/settings/api), gratuite                                                                   |
 
@@ -88,7 +88,7 @@ Les principales :
 | `TRAEFIK_NETWORK`                     | Le réseau Docker de Traefik : `docker network ls`                    |
 | `TRAEFIK_ENTRYPOINT`, `CERT_RESOLVER` | Les noms définis dans la configuration statique de Traefik           |
 | `PUBLIC_IP`                           | L'IPv4 publique de la machine (ou de la box) : `curl -4 ifconfig.me` |
-| `AUTHENTIK_URL`, `AUTH_AUTHENTIK_*`   | Voir [Configuration Authentik](#configuration-authentik)             |
+| `AUTH_OIDC_*`                         | Voir [Fournisseur d'identité](#fournisseur-didentité-oidc)           |
 | `POSTGRES_PASSWORD`                   | `openssl rand -hex 24`                                               |
 | `AUTH_SECRET`                         | `openssl rand -base64 33`                                            |
 | `TMDB_API_KEY`                        | La clé ou le jeton v4 de ton compte TMDB                             |
@@ -193,52 +193,57 @@ WantedBy=multi-user.target
 
 `sudo systemctl daemon-reload && sudo systemctl enable --now netflop-firewall`
 
-## Configuration Authentik
+## Fournisseur d'identité (OIDC)
 
-Ces étapes se font dans l'interface d'administration d'Authentik.
+Netflop n'a pas de comptes locaux : la connexion passe par un fournisseur OpenID Connect
+(Authentik, Keycloak, Authelia, Zitadel, Kanidm…). Il doit proposer :
 
-1. **Groupes** (_Directory → Groups → Create_)
-   - Crée les groupes `netflop` et `netflop-admins`.
-   - Ajoute ton compte dans les deux (_onglet Users → Add existing user_).
-2. **Provider** (_Applications → Providers → Create → OAuth2/OpenID Provider_)
-   - Nom : `netflop`
-   - Authorization flow : `default-provider-authorization-implicit-consent`
-   - Client type : **Confidential**. Note le _Client ID_ et le _Client Secret_ : ils vont dans `AUTH_AUTHENTIK_ID` et `AUTH_AUTHENTIK_SECRET`.
-   - Redirect URIs : `Strict` → `https://netflop.example.com/api/auth/callback/authentik`
-   - Signing key : `authentik Self-signed Certificate`
-   - Advanced protocol settings :
-     - Scopes : `openid`, `email`, `profile` et **`offline_access`**. Le mapping par défaut
-       `profile` inclut déjà le claim `groups`. `offline_access` fournit le refresh token
-       grâce auquel le worker revérifie les droits toutes les 15 min
-       (`ACCESS_RECHECK_MINUTES`).
-     - Subject mode : **Based on the User's hashed ID**
-3. **Application** (_Applications → Applications → Create_)
-   - Nom : `Netflop`
-   - Slug : `netflop`. C'est lui qui donne l'issuer `https://<AUTHENTIK_DOMAIN>/application/o/netflop/`.
-   - Provider : `netflop`
-   - Launch URL : `https://netflop.example.com`
-4. **Restriction d'accès** (_application Netflop → onglet Policy / Group / User Bindings → Bind existing policy_)
-   - Onglet **Group** → `netflop` → _Create_.
-   - Dès qu'un binding existe, seuls les membres du groupe peuvent ouvrir l'application. Les autres sont refusés par Authentik.
-   - Le hub refait aussi ce contrôle sur le claim `groups` (étape 2).
+- **un client confidentiel** (ID et secret) → `AUTH_OIDC_ID`, `AUTH_OIDC_SECRET` ;
+- **la découverte** `<issuer>/.well-known/openid-configuration` → `AUTH_OIDC_ISSUER`
+  reprend exactement le champ `issuer` de ce document ;
+- **les scopes** `openid`, `email`, `profile` et `offline_access` : le refresh token permet
+  au worker de revérifier les droits toutes les 15 min (`ACCESS_RECHECK_MINUTES`) ;
+- **un claim de groupes** dans l'ID token et dans `userinfo` (`groups` par défaut, sinon
+  `AUTH_OIDC_GROUPS_CLAIM`) ;
+- de préférence, un `preferred_username` stable : il sert à créer l'identifiant de
+  l'utilisateur dans Netflop.
 
-5. **Déconnexion complète** : la déconnexion du hub redirige vers
-   `https://<AUTHENTIK_DOMAIN>/application/o/netflop/end-session/` avec
-   `post_logout_redirect_uri=https://netflop.example.com/login?logout=1`. Dans le provider,
-   ajoute cette URL aux _Redirect URIs_ (type _Post Logout_ si ta version d'Authentik le
-   propose), sinon Authentik affiche sa propre page de fin de session.
-6. **Avatar** (facultatif) : Authentik n'envoie pas de claim `picture` par défaut. Pour
-   afficher les avatars, ajoute un _Scope Mapping_ sur le scope `profile` renvoyant
-   `{"picture": request.user.avatar}`.
+URL à déclarer dans le client :
+
+| Usage                  | URL                                           |
+| ---------------------- | --------------------------------------------- |
+| Redirection (callback) | `https://<HUB_DOMAIN>/api/auth/callback/oidc` |
+| Après déconnexion      | `https://<HUB_DOMAIN>/login?logout=1`         |
+
+**Groupes** : crée un groupe d'accès (`netflop` par défaut, `NETFLOP_ACCESS_GROUP`) et un
+groupe d'administrateurs (`netflop-admins` par défaut, `NETFLOP_ADMIN_GROUP`). Le hub refuse
+toute connexion hors du groupe d'accès ; tu peux aussi restreindre l'application côté
+fournisseur.
+
+**Déconnexion** : si le fournisseur annonce un `end_session_endpoint`, la déconnexion du hub
+ferme aussi la session chez lui ; sinon elle ramène simplement à la page de connexion.
+
+**Avatar** (facultatif) : affiché si le fournisseur envoie un claim `picture`.
+
+Repères selon le fournisseur :
+
+- **Authentik** : provider OAuth2/OpenID confidentiel ; le scope `profile` par défaut
+  contient déjà `groups` ; ajoute `offline_access` aux scopes du provider.
+- **Keycloak** : client confidentiel ; ajoute un mapper _Group Membership_ (claim `groups`,
+  sans chemin complet) au scope dédié du client ; `offline_access` est un scope optionnel.
+- **Authelia** : client avec `scopes: [openid, profile, email, groups, offline_access]` et
+  `grant_types: [authorization_code, refresh_token]`.
+- **Zitadel** : les rôles du projet sont dans un claim spécifique ; utilise une Action pour
+  les exposer en `groups`, ou règle `AUTH_OIDC_GROUPS_CLAIM`.
 
 ## Gérer les utilisateurs
 
-- **Ajouter un utilisateur** : l'ajouter au groupe Authentik `netflop`. Il n'y a rien
+- **Ajouter un utilisateur** : l'ajouter au groupe d'accès (`netflop`) chez le fournisseur d'identité. Il n'y a rien
   d'autre à faire. À sa première connexion, il choisit ses abonnements (onboarding), puis
   se connecte une fois à chaque plateforme dans son navigateur Netflop.
-- **Administrateur** : l'ajouter aussi au groupe `netflop-admins`. Le rôle est relu à
+- **Administrateur** : l'ajouter aussi au groupe admin (`netflop-admins`). Le rôle est relu à
   chaque connexion.
-- **Retirer l'accès** : le sortir du groupe `netflop` (ou désactiver son compte). Ses
+- **Retirer l'accès** : le sortir du groupe d'accès (ou désactiver son compte). Ses
   sessions Netflop sont supprimées et son navigateur arrêté au plus tard 15 min après.
   Pour couper immédiatement :
 
@@ -305,6 +310,19 @@ En build local, remplace les deux `pull` par `docker compose build --pull` et
 
 Les navigateurs déjà en cours gardent l'ancienne image. La nouvelle s'applique au
 démarrage suivant de chaque navigateur.
+
+### Passage aux variables `AUTH_OIDC_*`
+
+Les versions précédentes utilisaient un provider propre à Authentik. Depuis l'OIDC
+générique :
+
+1. Dans `.env`, remplace `AUTHENTIK_URL`, `AUTH_AUTHENTIK_ISSUER`, `AUTH_AUTHENTIK_ID` et
+   `AUTH_AUTHENTIK_SECRET` par `AUTH_OIDC_ISSUER` (l'ancien issuer, inchangé),
+   `AUTH_OIDC_ID` et `AUTH_OIDC_SECRET`.
+2. Chez le fournisseur, remplace l'URL de callback `…/api/auth/callback/authentik` par
+   `…/api/auth/callback/oidc`.
+3. `docker compose up -d` : la migration renomme les comptes existants, les sessions
+   restent valides.
 
 ### Version majeure de Postgres
 
@@ -459,7 +477,7 @@ docker exec neko-<user> tail -50 /var/log/neko/google-chrome.log
 - **Neko** : un mot de passe propre à chaque séance, dérivé d'`AUTH_SECRET` et jamais
   stocké, en plus du forwardAuth.
 - **CDP** : le relais n'accepte que le hub et le worker (`socat range=…/31`).
-- **Revérification Authentik** toutes les 15 min : retrait du groupe ou compte désactivé →
+- **Revérification des droits OIDC** toutes les 15 min : retrait du groupe ou compte désactivé →
   sessions supprimées.
 - **En-têtes du hub** : CSP (`frame-ancestors 'none'`), X-Frame-Options, HSTS, nosniff,
   Permissions-Policy.

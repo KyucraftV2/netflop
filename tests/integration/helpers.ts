@@ -30,7 +30,7 @@ export async function createUsers(db: Db, slugs: string[]): Promise<Record<strin
   for (const slug of slugs) {
     const [u] = await db
       .insert(schema.users)
-      .values({ authentikSub: `sub-${slug}`, slug, displayName: slug, onboardedAt: new Date() })
+      .values({ oidcSub: `sub-${slug}`, slug, displayName: slug, onboardedAt: new Date() })
       .returning();
     ids[slug] = u!.id;
   }
