@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 
 /**
  * En-têtes de sécurité de toutes les pages du hub. Les navigateurs Neko (/b/*) ne sont
- * pas servis par Next.js : leurs en-têtes viennent du middleware Traefik.
+ * pas servis par Next.js : leurs en-têtes viennent de la passerelle (lib/gateway.ts).
  * 'unsafe-inline' (scripts) est requis par l'hydratation Next.js sans nonce.
  */
 const csp = [

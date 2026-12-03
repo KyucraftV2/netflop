@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build && bun run build:worker",
-    "build:worker": "bun build worker/worker.ts scripts/test-browser.ts scripts/migrate.ts --target=node --outdir=dist --entry-naming=[name].js",
+    "build:worker": "bun build worker/worker.ts gateway/gateway.ts scripts/test-browser.ts scripts/migrate.ts --target=node --outdir=dist --entry-naming=[name].js",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",

@@ -136,7 +136,7 @@ export async function logout(): Promise<void> {
     .select({ idToken: accounts.id_token })
     .from(accounts)
     .where(and(eq(accounts.userId, user.id), eq(accounts.provider, OIDC_PROVIDER_ID)));
-  // Déclenche events.signOut (arrêt du navigateur, purge du cache forwardAuth).
+  // Déclenche events.signOut (arrêt du navigateur, purge du cache du contrôle d'accès).
   await signOut({ redirect: false });
   redirect(await endSessionUrl(acc?.idToken ?? null));
 }

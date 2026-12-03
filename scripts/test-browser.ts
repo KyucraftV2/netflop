@@ -59,7 +59,7 @@ async function main(): Promise<void> {
   console.log(`
 Navigateur neko-${user} démarré (slot ${info?.slot ?? slot}, port ${cfg.SLOT_PORTS[info?.slot ?? slot]}).
 
-- Route Traefik : https://${cfg.HUB_DOMAIN}/b/${user}/
+- Via la passerelle : https://${cfg.HUB_DOMAIN}/b/${user}/
   → doit répondre 401 tant que l'authentification (étape 2) n'est pas en place.
 - Test de lecture via tunnel SSH (depuis ta machine) :
     ssh -N -L 8080:${ip}:8080 <utilisateur>@<serveur>

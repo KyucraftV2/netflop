@@ -39,11 +39,8 @@ echo "  OK"
 echo "== Préparation"
 [[ -f .env ]] || cat >.env <<ENV
 HUB_DOMAIN=netflop.example.com
-TRAEFIK_NETWORK=netflop-ci-traefik
-CERT_RESOLVER=ci
 POSTGRES_PASSWORD=ci-$(openssl rand -hex 8)
 ENV
-docker network inspect netflop-ci-traefik >/dev/null 2>&1 || docker network create netflop-ci-traefik >/dev/null
 docker compose up -d --wait db
 psql_db() { docker compose exec -T db psql -v ON_ERROR_STOP=1 -qtA -U netflop -d netflop "$@"; }
 psql_db -c 'drop schema public cascade; create schema public;' >/dev/null

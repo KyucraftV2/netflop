@@ -1,0 +1,6 @@
+# Caddy sur l'hôte : certificat HTTPS automatique, WebSocket et X-Forwarded-* gérés.
+# Caddy dans Docker : remplace 127.0.0.1:8080 par netflop-gateway:3000
+# (examples/docker-network.override.yml).
+netflop.example.com {
+	reverse_proxy 127.0.0.1:8080
+}

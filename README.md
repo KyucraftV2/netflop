@@ -16,23 +16,24 @@ Son profil Chrome est conservé entre les séances.
 ## Architecture
 
 ```
-Internet ──443──> Traefik ──(réseau Traefik)──> hub (Next.js)
-            │        └──(netflop-browsers)──/b/<user>/──> neko-<user>  (forwardAuth → hub)
-            └─UDP/TCP 52000-52002 ──────────────────────> neko-<user>  (WebRTC)
+Internet ──443──> reverse proxy HTTPS ──> gateway ──┬── /b/<user>/ ──> neko-<user>  (accès vérifié par le hub)
+            │                                       └── le reste ───> hub (Next.js)
+            └─UDP/TCP 52000-52002 ──────────────────────────────────> neko-<user>  (WebRTC)
 
-netflop-browsers  : Traefik, hub (.2), worker (.3), neko-<user> (.10+slot)   ← CDP :9223 réservé à .2/.3
+netflop-browsers  : gateway, hub (.2), worker (.3), neko-<user> (.10+slot)   ← CDP :9223 réservé à .2/.3
 netflop-internal  : hub, worker, migrate, db, docker-proxy (internal, sans Internet)
 docker-proxy ── /var/run/docker.sock (lecture seule, seul montage du socket)
 ```
 
-| Service        | Rôle                                                                  | Réseaux           |
-| -------------- | --------------------------------------------------------------------- | ----------------- |
-| `hub`          | Next.js, routes `/api/*`, forwardAuth `/api/browser-auth`             | Traefik + interne |
-| `worker`       | Cycle de vie des navigateurs + suivi de visionnage (`node worker.js`) | interne           |
-| `migrate`      | Applique les migrations SQL (`drizzle/`) puis s'arrête                | interne           |
-| `db`           | Postgres 16                                                           | interne           |
-| `docker-proxy` | API Docker filtrée (conteneurs, réseaux, volumes)                     | interne           |
-| `neko-<user>`  | Créé à la demande, jamais dans le compose                             | Traefik + interne |
+| Service        | Rôle                                                                  | Réseaux               |
+| -------------- | --------------------------------------------------------------------- | --------------------- |
+| `gateway`      | Seule entrée HTTP : hub, et navigateurs après contrôle d'accès        | navigateurs           |
+| `hub`          | Next.js, routes `/api/*`, contrôle d'accès `/api/browser-auth`        | navigateurs + interne |
+| `worker`       | Cycle de vie des navigateurs + suivi de visionnage (`node worker.js`) | interne               |
+| `migrate`      | Applique les migrations SQL (`drizzle/`) puis s'arrête                | interne               |
+| `db`           | Postgres 18                                                           | interne               |
+| `docker-proxy` | API Docker filtrée (conteneurs, réseaux, volumes)                     | interne               |
+| `neko-<user>`  | Créé à la demande, jamais dans le compose                             | navigateurs           |
 
 Chaque navigateur a la configuration suivante :
 
@@ -56,15 +57,15 @@ virtuelle…
 | Machine        | Linux **x86_64 ou arm64** (Google Chrome n'existe pas pour les autres architectures)                                                      |
 | Mémoire        | Environ **1,5 Go par navigateur simultané**, plus environ 1 Go pour le reste (hub, worker, base). Avec 3 navigateurs, prévois 6 Go libres |
 | Docker         | Docker Engine ≥ 25 (API 1.44) avec le plugin Compose                                                                                      |
-| Reverse proxy  | Traefik v2 ou v3 avec le provider Docker. Il doit s'appeler `docker`, car les middlewares sont référencés en `@docker`                    |
-| HTTPS          | Un résolveur de certificats dans Traefik (Let's Encrypt, par exemple)                                                                     |
+| Reverse proxy  | N'importe quel reverse proxy HTTPS qui transmet les WebSocket (Traefik, Caddy, Nginx, HAProxy…), voir [Reverse proxy](#reverse-proxy)     |
+| HTTPS          | Un certificat pour le domaine, géré par le reverse proxy (Let's Encrypt, par exemple)                                                     |
 | Nom de domaine | Un enregistrement DNS (ex. `netflop.example.com`) qui pointe vers la machine                                                              |
 | Identité       | Un fournisseur d'identité OpenID Connect (voir [Fournisseur d'identité](#fournisseur-didentité-oidc))                                     |
 | Réseau         | Une IPv4 publique joignable sur les ports WebRTC (UDP, plus TCP en secours), un par navigateur simultané                                  |
 | Catalogue      | Une clé d'API [TMDB](https://www.themoviedb.org/settings/api), gratuite                                                                   |
 
 Derrière une box (NAT) : `PUBLIC_IP` est l'IP publique de la box. Redirige vers la machine
-les ports 80 et 443 (Traefik) ainsi que les ports WebRTC (`SLOT_PORTS`), en UDP et en TCP.
+les ports 80 et 443 (reverse proxy) ainsi que les ports WebRTC (`SLOT_PORTS`), en UDP et en TCP.
 
 ### 1. Récupérer le code
 
@@ -82,16 +83,15 @@ cp .env.example .env && chmod 600 .env
 Remplis toutes les valeurs `<...>` du fichier `.env` (chaque variable y est commentée).
 Les principales :
 
-| Variable                              | Comment l'obtenir                                                    |
-| ------------------------------------- | -------------------------------------------------------------------- |
-| `HUB_DOMAIN`, `AUTH_URL`              | Ton nom de domaine (`AUTH_URL=https://<HUB_DOMAIN>`)                 |
-| `TRAEFIK_NETWORK`                     | Le réseau Docker de Traefik : `docker network ls`                    |
-| `TRAEFIK_ENTRYPOINT`, `CERT_RESOLVER` | Les noms définis dans la configuration statique de Traefik           |
-| `PUBLIC_IP`                           | L'IPv4 publique de la machine (ou de la box) : `curl -4 ifconfig.me` |
-| `AUTH_OIDC_*`                         | Voir [Fournisseur d'identité](#fournisseur-didentité-oidc)           |
-| `POSTGRES_PASSWORD`                   | `openssl rand -hex 24`                                               |
-| `AUTH_SECRET`                         | `openssl rand -base64 33`                                            |
-| `TMDB_API_KEY`                        | La clé ou le jeton v4 de ton compte TMDB                             |
+| Variable                 | Comment l'obtenir                                                                        |
+| ------------------------ | ---------------------------------------------------------------------------------------- |
+| `HUB_DOMAIN`, `AUTH_URL` | Ton nom de domaine (`AUTH_URL=https://<HUB_DOMAIN>`)                                     |
+| `NETFLOP_HTTP_BIND`      | Où publier la passerelle (défaut `127.0.0.1:8080`), voir [Reverse proxy](#reverse-proxy) |
+| `PUBLIC_IP`              | L'IPv4 publique de la machine (ou de la box) : `curl -4 ifconfig.me`                     |
+| `AUTH_OIDC_*`            | Voir [Fournisseur d'identité](#fournisseur-didentité-oidc)                               |
+| `POSTGRES_PASSWORD`      | `openssl rand -hex 24`                                                                   |
+| `AUTH_SECRET`            | `openssl rand -base64 33`                                                                |
+| `TMDB_API_KEY`           | La clé ou le jeton v4 de ton compte TMDB                                                 |
 
 ### 3. Récupérer les images
 
@@ -123,21 +123,15 @@ docker compose --profile build build browser-image     # navigateur
 
 ```bash
 docker compose up -d
-docker compose ps               # hub et db « healthy », worker et docker-proxy « running »
+docker compose ps               # gateway, hub et db « healthy », worker et docker-proxy « running »
 docker compose logs migrate     # « migrations appliquées »
 ```
 
-### 5. Raccorder Traefik au réseau des navigateurs
+### 5. Brancher le reverse proxy
 
-Traefik joint les navigateurs (`/b/<user>/`) par le réseau dédié `netflop-browsers`, créé à
-l'étape 4 :
-
-```bash
-docker network connect netflop-browsers <conteneur traefik>
-```
-
-Pour que ce raccordement survive à un redémarrage de Traefik, déclare aussi
-`netflop-browsers` comme réseau externe dans la configuration de Traefik.
+Le reverse proxy envoie tout le trafic du domaine à la passerelle Netflop (service
+`gateway`) : voir [Reverse proxy](#reverse-proxy). Il n'a besoin d'aucun accès aux
+navigateurs.
 
 ### 6. Ouvrir les ports WebRTC
 
@@ -157,6 +151,29 @@ en UDP et en TCP :
 - Sans session, `curl -sI https://<HUB_DOMAIN>/b/<slug>/` répond `401` (et non `404`).
 
 En cas de souci, voir [Dépannage](#dépannage) et [Diagnostic d'un navigateur](#diagnostic-dun-navigateur).
+
+### Reverse proxy
+
+Netflop n'impose pas de reverse proxy : il suffit qu'il termine le HTTPS pour
+`<HUB_DOMAIN>`, transmette **les WebSocket** (indispensables aux navigateurs) et envoie
+tout le domaine à la passerelle. Exemples prêts à adapter dans [`examples/`](examples/) :
+
+| Reverse proxy                   | Fichier                                        | Cible                  |
+| ------------------------------- | ---------------------------------------------- | ---------------------- |
+| Caddy sur l'hôte                | `examples/caddy/Caddyfile`                     | `127.0.0.1:8080`       |
+| Nginx sur l'hôte                | `examples/nginx/netflop.conf`                  | `127.0.0.1:8080`       |
+| Traefik (provider Docker)       | `examples/traefik/docker-compose.override.yml` | labels sur `gateway`   |
+| Autre reverse proxy dans Docker | `examples/docker-network.override.yml`         | `netflop-gateway:3000` |
+
+- **Sur l'hôte** : la passerelle écoute sur `NETFLOP_HTTP_BIND` (`127.0.0.1:8080` par
+  défaut, jamais exposée sur Internet).
+- **Dans Docker** : copie l'override voulu en `docker-compose.override.yml` (lu
+  automatiquement par `docker compose`, ignoré par git) et renseigne `PROXY_NETWORK` dans
+  `.env`. La passerelle rejoint alors le réseau du reverse proxy et ne publie plus de port.
+
+Le reverse proxy doit transmettre `X-Forwarded-For` / `X-Forwarded-Proto` (comportement par
+défaut de Caddy et Traefik ; à ajouter pour Nginx, voir l'exemple) et ne pas couper un
+WebSocket inactif trop tôt (au moins quelques minutes).
 
 ### Pare-feu : ufw ne protège pas les ports publiés par Docker
 
@@ -252,22 +269,22 @@ Repères selon le fournisseur :
   ```
 
   Les pages sont coupées tout de suite, et `/b/<slug>` au plus 30 s plus tard (cache du
-  forwardAuth).
+  contrôle d'accès).
 
 ## Diagnostic d'un navigateur
 
-Pour tester un navigateur sans passer par le hub (image, routage Traefik, WebRTC) :
+Pour tester un navigateur sans passer par le hub (image, passerelle, WebRTC) :
 
 ```bash
 # Crée et démarre neko-alice sur le slot 0
 docker compose exec worker node test-browser.js alice
 docker compose exec worker node test-browser.js --list
 
-# Traefik doit exposer la route automatiquement : 401 sans session (et non 404)
+# Via la passerelle : 401 sans session (et non 404 ou 502)
 curl -sI https://<HUB_DOMAIN>/b/alice/ | head -1
-docker logs <conteneur traefik> 2>&1 | grep netflop-b-alice   # aucune erreur de routeur
+docker compose logs gateway | grep neko-alice   # aucune erreur « amont injoignable »
 
-# Accès direct, sans le forwardAuth : tunnel SSH vers l'IP fixe du navigateur
+# Accès direct, sans la passerelle : tunnel SSH vers l'IP fixe du navigateur
 # (slot 0 → 172.30.250.10), puis ouvre l'URL affichée par test-browser.js.
 # Le flux WebRTC passe quand même par <PUBLIC_IP>:52000.
 ssh -N -L 8080:172.30.250.10:8080 <utilisateur>@<serveur>
@@ -310,6 +327,22 @@ En build local, remplace les deux `pull` par `docker compose build --pull` et
 
 Les navigateurs déjà en cours gardent l'ancienne image. La nouvelle s'applique au
 démarrage suivant de chaque navigateur.
+
+### Passage à la passerelle (anciennes installations avec Traefik)
+
+Les versions précédentes demandaient Traefik, raccordé au réseau des navigateurs. Depuis
+la passerelle :
+
+1. Branche ton reverse proxy sur la passerelle ([Reverse proxy](#reverse-proxy)). Pour
+   garder Traefik : `cp examples/traefik/docker-compose.override.yml docker-compose.override.yml`,
+   puis dans `.env` renomme `TRAEFIK_NETWORK` en `PROXY_NETWORK` et `CERT_RESOLVER` en
+   `TRAEFIK_CERT_RESOLVER` (`TRAEFIK_ENTRYPOINT` ne change pas). Sinon, supprime ces
+   variables.
+2. `docker compose up -d`, puis détache Traefik du réseau des navigateurs :
+   `docker network disconnect netflop-browsers <conteneur traefik>` (et retire
+   `netflop-browsers` de sa configuration).
+3. Les navigateurs déjà démarrés gardent leurs anciens labels Traefik jusqu'à leur arrêt
+   (erreurs de middleware introuvable dans les logs de Traefik, sans effet ensuite).
 
 ### Passage aux variables `AUTH_OIDC_*`
 
@@ -447,15 +480,20 @@ docker exec neko-<user> tail -50 /var/log/neko/google-chrome.log
 - Les sélecteurs DOM et les motifs d'URL de lecture se règlent par plateforme dans
   `lib/platforms.ts`. Ils sont fragiles par nature.
 
-**`/b/<user>/` renvoie 404** :
+**`/b/<user>/` renvoie 502** :
 
-- Le conteneur n'est pas démarré, ou il n'est pas sur `TRAEFIK_NETWORK`.
-- Regarde les logs de Traefik, en cherchant `netflop-b-<user>`.
+- Le navigateur n'est pas démarré (`docker ps --filter name=neko-<user>`).
+- Regarde `docker compose logs gateway` (« amont injoignable »).
 
-**Middleware `netflop-browser-auth@docker` introuvable** :
+**`/b/<user>/` renvoie 404, ou l'écran reste noir avec un message de connexion perdue** :
 
-- Le hub doit être démarré, car c'est lui qui déclare les middlewares.
-- Le provider Docker de Traefik doit s'appeler `docker`.
+- 404 : le reverse proxy n'envoie pas `/b/` à la passerelle (règle limitée à certains chemins).
+- Connexion perdue : le reverse proxy ne transmet pas les WebSocket (en-têtes `Upgrade` et
+  `Connection` pour Nginx, voir `examples/nginx/netflop.conf`).
+
+**La passerelle répond 503** :
+
+- Le hub est arrêté ou en erreur : `docker compose ps hub`, `docker compose logs hub`.
 
 **docker-proxy refuse les connexions** (SELinux/AppArmor) :
 
@@ -469,13 +507,13 @@ docker exec neko-<user> tail -50 /var/log/neko/google-chrome.log
 ## Sécurité (résumé)
 
 - **Réseaux séparés** :
-  - les navigateurs ne sont que sur `netflop-browsers`, avec hub, worker et Traefik ;
+  - les navigateurs ne sont que sur `netflop-browsers`, avec la passerelle, le hub et le worker ;
   - Postgres et docker-proxy sont sur `netflop-internal` (`internal: true`, sans accès
     Internet), injoignables depuis un navigateur ;
-  - les navigateurs ne voient pas non plus les autres services de la machine présents sur le
-    réseau Traefik.
+  - le reverse proxy ne joint que la passerelle : ni les navigateurs, ni les autres services
+    de sa machine ne sont sur leur réseau.
 - **Neko** : un mot de passe propre à chaque séance, dérivé d'`AUTH_SECRET` et jamais
-  stocké, en plus du forwardAuth.
+  stocké, en plus du contrôle d'accès de la passerelle.
 - **CDP** : le relais n'accepte que le hub et le worker (`socat range=…/31`).
 - **Revérification des droits OIDC** toutes les 15 min : retrait du groupe ou compte désactivé →
   sessions supprimées.
@@ -488,11 +526,12 @@ docker exec neko-<user> tail -50 /var/log/neko/google-chrome.log
   `lib/browser-spec.ts`. Le seul paramètre variable est le slug, validé par
   `^[a-z0-9_-]{1,32}$`.
 - **CDP** : le port 9223 n'écoute que sur l'IP interne fixe du navigateur. Il n'est jamais
-  publié ni routé par Traefik.
+  publié ni routé par la passerelle.
 - **Navigation** : toute URL ouverte dans Chrome passe par une liste blanche de domaines
   (`validateNavigationUrl`), en https uniquement.
-- **Accès aux navigateurs** : `/b/<slug>` est protégé par le forwardAuth (401 sans session,
-  403 sur le navigateur d'un autre), avec la CSP `frame-ancestors` du hub.
+- **Accès aux navigateurs** : chaque requête `/b/<slug>` (HTTP et WebSocket) est vérifiée par
+  le hub avant d'atteindre Neko (401 sans session, 403 sur le navigateur d'un autre, chemins
+  ambigus refusés), avec `frame-ancestors 'self'` : seul le hub peut l'afficher.
 - **Sessions** : stockées en base, cookies `__Secure-`, HttpOnly, SameSite=Lax.
 - **Secrets** : la clé TMDB et les secrets restent côté serveur. Pour vérifier :
 
@@ -518,5 +557,5 @@ chaque lancement.
 
 **Intégration continue** (`.github/workflows/ci.yml`) : à chaque PR et à chaque push sur
 `main`, GitHub Actions lance le lint, les types, le format, les tests unitaires et
-d'intégration (Postgres 16), le build et les parcours Playwright. En cas d'échec des
+d'intégration (Postgres 18), le build et les parcours Playwright. En cas d'échec des
 parcours, les traces sont disponibles en artefact `playwright-traces`.

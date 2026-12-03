@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { SLUG_REGEX } from "./browser-spec";
 
 /**
- * Logique du forwardAuth Traefik (/api/browser-auth), indépendante de Next.js
+ * Logique du contrôle d'accès aux navigateurs (/api/browser-auth), indépendante de Next.js
  * pour être testable. Ne manipule le jeton de session qu'en mémoire : il n'est
  * jamais loggé, et le cache est indexé par son empreinte SHA-256.
  */
@@ -22,7 +22,7 @@ export type BrowserAuthResult =
 
 /**
  * Extrait <slug> de /b/<slug>/... SANS normalisation : un chemin ambigu (segments « . »
- * ou « .. », séparateurs encodés %2F/%5C, antislash, « // ») est refusé. Ainsi Traefik
+ * ou « .. », séparateurs encodés %2F/%5C, antislash, « // ») est refusé. Ainsi la passerelle
  * (routage), Neko et ce contrôle voient toujours le même slug : impossible d'obtenir
  * l'autorisation pour /b/alice tout en étant routé vers /b/bob.
  */

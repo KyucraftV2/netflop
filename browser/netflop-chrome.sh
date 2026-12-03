@@ -13,7 +13,7 @@ if [ -f "$PROFILE/Default/Preferences" ]; then
 fi
 
 # Le port CDP n'écoute QUE sur 127.0.0.1 ; netflop-cdp-relay l'expose sur l'IP
-# du réseau interne uniquement. Il n'est jamais publié ni routé par Traefik.
+# du réseau interne uniquement. Il n'est jamais publié ni routé par la passerelle.
 exec /usr/bin/google-chrome \
     --no-sandbox \
     --window-position=0,0 \

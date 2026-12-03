@@ -1,0 +1,24 @@
+# Traefik (provider Docker) devant Netflop.
+#   cp examples/traefik/docker-compose.override.yml docker-compose.override.yml
+# Dans .env : PROXY_NETWORK (réseau Docker de Traefik : docker network ls),
+# TRAEFIK_ENTRYPOINT et TRAEFIK_CERT_RESOLVER (noms de ta configuration statique).
+# Traefik joint seulement la passerelle : ne le raccorde PAS à netflop-browsers.
+services:
+  gateway:
+    ports: !reset [] # Docker Compose ≥ 2.24 ; sinon garde le port local (sans effet)
+    networks:
+      proxy: {}
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: ${PROXY_NETWORK}
+      traefik.http.routers.netflop.rule: Host(`${HUB_DOMAIN}`)
+      traefik.http.routers.netflop.entrypoints: ${TRAEFIK_ENTRYPOINT:-websecure}
+      traefik.http.routers.netflop.tls: "true"
+      traefik.http.routers.netflop.tls.certresolver: ${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      traefik.http.routers.netflop.service: netflop
+      traefik.http.services.netflop.loadbalancer.server.port: "3000"
+
+networks:
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:?PROXY_NETWORK manquant dans .env}
