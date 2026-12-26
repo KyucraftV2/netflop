@@ -4,7 +4,7 @@ import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { LogOut, Shield, User as UserIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { logout } from "@/app/actions/profile";
 import { cn } from "@/lib/utils";
 import { Logo } from "./logo";
@@ -22,26 +22,11 @@ const NAV = [
 
 export function Header({ user, search }: { user: HeaderUser; search?: ReactNode }) {
   const pathname = usePathname();
-  const [scrolled, setScrolled] = useState(false);
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
 
   return (
-    <header
-      className={cn(
-        "safe-top safe-x fixed inset-x-0 top-0 z-40 transition-colors duration-300",
-        scrolled
-          ? "bg-bg/95 shadow-card backdrop-blur"
-          : "bg-gradient-to-b from-black/80 to-transparent",
-      )}
-    >
+    <header className="safe-top safe-x fixed inset-x-0 top-0 z-40 border-b border-line bg-bg">
       <div className="mx-auto flex h-16 max-w-[1600px] items-center gap-3 px-4 md:gap-6 md:px-8">
-        <Logo className="text-2xl md:text-3xl" />
+        <Logo className="text-4xl" />
         <nav aria-label="Navigation principale" className="hidden sm:block">
           <ul className="flex items-center gap-1">
             {NAV.map((item) => {
@@ -53,7 +38,9 @@ export function Header({ user, search }: { user: HeaderUser; search?: ReactNode 
                     aria-current={active ? "page" : undefined}
                     className={cn(
                       "inline-flex min-h-11 items-center rounded-card px-3 text-sm transition-colors",
-                      active ? "font-semibold text-white" : "text-muted hover:text-white",
+                      active
+                        ? "font-semibold text-fg underline decoration-accent decoration-2 underline-offset-8"
+                        : "text-muted hover:text-fg",
                     )}
                   >
                     {item.label}
@@ -79,7 +66,7 @@ function Avatar({ user }: { user: HeaderUser }) {
     return <img src={user.image} alt="" className="size-9 rounded-card object-cover" />;
   }
   return (
-    <span className="flex size-9 items-center justify-center rounded-card bg-accent text-sm font-bold text-white">
+    <span className="flex size-9 items-center justify-center rounded-card bg-accent font-display text-xl font-extrabold text-accent-fg">
       {initial}
     </span>
   );
@@ -87,7 +74,7 @@ function Avatar({ user }: { user: HeaderUser }) {
 
 function UserMenu({ user }: { user: HeaderUser }) {
   const itemClass =
-    "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-card px-3 text-sm outline-none data-[highlighted]:bg-white/10";
+    "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-card px-3 text-sm outline-none data-[highlighted]:bg-fg/10";
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger
@@ -100,10 +87,10 @@ function UserMenu({ user }: { user: HeaderUser }) {
         <DropdownMenu.Content
           align="end"
           sideOffset={8}
-          className="z-50 min-w-56 rounded-tile border border-white/10 bg-surface p-2 shadow-pop"
+          className="menu z-50 min-w-56 rounded-tile border border-line bg-surface p-2 shadow-pop"
         >
           <div className="px-3 py-2 text-sm font-semibold">{user.displayName}</div>
-          <DropdownMenu.Separator className="my-1 h-px bg-white/10" />
+          <DropdownMenu.Separator className="my-1 h-px bg-fg/10" />
           <DropdownMenu.Item asChild>
             <Link href="/historique" className={cn(itemClass, "sm:hidden")}>
               Historique
@@ -121,7 +108,7 @@ function UserMenu({ user }: { user: HeaderUser }) {
               </Link>
             </DropdownMenu.Item>
           ) : null}
-          <DropdownMenu.Separator className="my-1 h-px bg-white/10" />
+          <DropdownMenu.Separator className="my-1 h-px bg-fg/10" />
           <form action={logout}>
             <DropdownMenu.Item asChild>
               <button type="submit" className={itemClass}>

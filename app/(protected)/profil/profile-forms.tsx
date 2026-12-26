@@ -41,7 +41,6 @@ export function SubscriptionsForm({
   const [pending, start] = useTransition();
   return (
     <form
-      className="mt-4"
       onSubmit={(e) => {
         e.preventDefault();
         start(async () => {
@@ -65,7 +64,7 @@ export function BrowserCard({ running }: { running: boolean | null }) {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   return (
-    <div className="mt-4 rounded-tile bg-surface p-5">
+    <div>
       <p className="flex items-center gap-2">
         <span
           aria-hidden
@@ -75,10 +74,6 @@ export function BrowserCard({ running }: { running: boolean | null }) {
           )}
         />
         {running === null ? "État inconnu" : running ? "En cours" : "Éteint"}
-      </p>
-      <p className="mt-3 text-sm text-muted">
-        Réinitialiser efface ton profil de navigateur (connexions aux plateformes, cookies) : utile
-        pour changer de compte Netflix ou en cas de bug.
       </p>
       <AlertDialog>
         <AlertDialogTrigger asChild>
@@ -106,7 +101,7 @@ export function BrowserCard({ running }: { running: boolean | null }) {
         </AlertDialogContent>
       </AlertDialog>
       {running ? (
-        <p className="mt-2 text-xs text-muted">Quitte d&apos;abord ta séance en cours.</p>
+        <p className="mt-2 text-sm text-muted">Quitte d&apos;abord ta séance en cours.</p>
       ) : null}
       <Feedback msg={msg} />
     </div>
@@ -127,14 +122,14 @@ export function QualityForm({ initial }: { initial: "normal" | "saver" | "auto" 
     { id: "saver", label: "Économie de données (576p)", hint: "Débit réduit, idéal en 4G" },
   ] as const;
   return (
-    <fieldset className="mt-4 grid gap-3 sm:grid-cols-3" disabled={pending}>
+    <fieldset className="grid gap-3 sm:grid-cols-3" disabled={pending}>
       <legend className="sr-only">Qualité vidéo</legend>
       {options.map((o) => (
         <label
           key={o.id}
           className={cn(
-            "flex min-h-16 cursor-pointer items-center gap-3 rounded-tile border-2 bg-surface p-4 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-white",
-            value === o.id ? "border-white" : "border-transparent",
+            "flex min-h-16 cursor-pointer items-center gap-3 rounded-tile border-2 p-4 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-fg",
+            value === o.id ? "border-accent" : "border-line hover:border-fg/40",
           )}
         >
           <input
@@ -142,7 +137,7 @@ export function QualityForm({ initial }: { initial: "normal" | "saver" | "auto" 
             name="quality"
             value={o.id}
             checked={value === o.id}
-            className="size-5 accent-[#e50914]"
+            className="size-5 accent-accent"
             onChange={() => {
               setValue(o.id);
               start(async () => {
@@ -155,7 +150,7 @@ export function QualityForm({ initial }: { initial: "normal" | "saver" | "auto" 
           />
           <span>
             <span className="block font-semibold">{o.label}</span>
-            <span className="block text-xs text-muted">{o.hint}</span>
+            <span className="block text-sm text-muted">{o.hint}</span>
           </span>
         </label>
       ))}
@@ -173,7 +168,7 @@ export function PauseForm({ initial, max }: { initial: number | null; max: numbe
   const [pending, start] = useTransition();
   const choices = PAUSE_CHOICES.filter((m) => m < max);
   return (
-    <div className="mt-4">
+    <div>
       <label htmlFor="pause-delay" className="block text-sm text-muted">
         Arrêter le navigateur après une pause de
       </label>
@@ -189,7 +184,7 @@ export function PauseForm({ initial, max }: { initial: number | null; max: numbe
             setMsg(r.ok ? { ok: true, text: r.message ?? "Fait" } : { ok: false, text: r.error });
           });
         }}
-        className="mt-2 min-h-11 w-full rounded-card border border-white/20 bg-surface px-3 sm:w-72"
+        className="mt-2 min-h-11 w-full rounded-card border border-fg/20 bg-surface px-3 sm:w-72"
       >
         <option value="">{formatMinutes(max)} (par défaut)</option>
         {choices.map((m) => (

@@ -18,12 +18,12 @@ export function DailyUsageChart({ data }: { data: DayUsage[] }) {
   const total = data.reduce((s, d) => s + d.hours, 0);
   const top = max > 0 ? niceCeil(max) : 1;
   return (
-    <figure className="mt-4 rounded-tile bg-surface p-4">
+    <figure className="mt-4">
       <figcaption className="text-sm text-muted">
         {formatHours(total)} au total sur {data.length} jours
       </figcaption>
       <div className="mt-4 flex gap-2" aria-hidden>
-        <div className="flex h-40 flex-col justify-between text-right text-[11px] text-muted">
+        <div className="flex h-40 flex-col justify-between text-right text-xs text-muted">
           <span>{formatHours(top)}</span>
           <span>{formatHours(top / 2)}</span>
           <span>0</span>
@@ -32,11 +32,11 @@ export function DailyUsageChart({ data }: { data: DayUsage[] }) {
           {[0, 0.5, 1].map((f) => (
             <div
               key={f}
-              className="absolute inset-x-0 border-t border-white/10"
+              className="absolute inset-x-0 border-t border-line"
               style={{ bottom: `${f * 100}%` }}
             />
           ))}
-          <div className="absolute inset-0 flex items-end gap-[2px]">
+          <div className="absolute inset-0 flex items-end gap-1">
             {data.map((d) => (
               <div
                 key={d.day}
@@ -44,7 +44,7 @@ export function DailyUsageChart({ data }: { data: DayUsage[] }) {
                 title={`${dayLabel(d.day, { weekday: "long", day: "numeric", month: "long" })} : ${formatHours(d.hours)}`}
               >
                 <div
-                  className="w-full rounded-t-[4px] bg-accent transition-opacity group-hover:opacity-80"
+                  className="w-full rounded-t-sm bg-accent transition-opacity group-hover:opacity-80"
                   style={{ height: d.hours > 0 ? `max(2px, ${(d.hours / top) * 100}%)` : 0 }}
                 />
               </div>
@@ -52,7 +52,7 @@ export function DailyUsageChart({ data }: { data: DayUsage[] }) {
           </div>
         </div>
       </div>
-      <div className="mt-1 flex gap-2 text-[11px] text-muted" aria-hidden>
+      <div className="mt-1 flex gap-2 text-xs text-muted" aria-hidden>
         <div className="w-9 shrink-0" />
         <div className="flex flex-1 justify-between">
           <span>{dayLabel(data[0]!.day, { day: "numeric", month: "short" })}</span>
@@ -97,13 +97,13 @@ export function ShareTable({
       <caption className="sr-only">{caption}</caption>
       <tbody>
         {rows.map((r) => (
-          <tr key={r.key} className="border-t border-white/5 first:border-0">
+          <tr key={r.key} className="border-t border-line first:border-0">
             <th scope="row" className="w-36 py-2 pr-3 text-left font-normal">
               {renderLabel ? renderLabel(r) : r.label}
             </th>
             <td className="py-2" aria-hidden>
               <div
-                className="h-2 rounded-r-[4px] bg-white/70"
+                className="h-2 rounded-r-sm bg-accent"
                 style={{ width: `${max ? (r.hours / max) * 100 : 0}%` }}
               />
             </td>

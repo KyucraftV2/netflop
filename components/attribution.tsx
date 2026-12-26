@@ -3,7 +3,7 @@ import Image from "next/image";
 /** Attribution obligatoire TMDB + JustWatch (pied de page). */
 export function Attribution() {
   return (
-    <footer className="safe-bottom safe-px mx-auto mt-20 max-w-[1600px] border-t border-white/10 py-8 text-xs text-muted">
+    <footer className="safe-bottom safe-px mx-auto mt-16 max-w-[1600px] border-t border-line py-8 text-xs text-muted">
       <div className="flex flex-wrap items-center gap-4">
         <a
           href="https://www.themoviedb.org/"
@@ -21,7 +21,7 @@ export function Attribution() {
             href="https://www.justwatch.com/fr"
             target="_blank"
             rel="noopener noreferrer"
-            className="underline hover:text-white"
+            className="underline hover:text-fg"
           >
             JustWatch
           </a>

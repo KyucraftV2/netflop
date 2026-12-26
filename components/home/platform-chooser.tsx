@@ -23,9 +23,9 @@ export function PlatformChooser({
   return (
     <Dialog.Root open={title !== null} onOpenChange={(o) => !o && onClose()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm" />
-        <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[min(92vw,26rem)] -translate-x-1/2 -translate-y-1/2 rounded-tile bg-surface p-6 shadow-pop">
-          <Dialog.Title className="pr-8 text-xl font-bold">Regarder « {title} »</Dialog.Title>
+        <Dialog.Overlay className="fixed inset-0 z-50 voile bg-black/70" />
+        <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[min(92vw,26rem)] -translate-x-1/2 -translate-y-1/2 fenetre rounded-tile bg-surface p-6 shadow-pop">
+          <Dialog.Title className="pr-8 text-3xl">Regarder « {title} »</Dialog.Title>
           <Dialog.Description className="mt-1 text-sm text-muted">
             Disponible sur plusieurs plateformes : choisis-en une.
           </Dialog.Description>
@@ -38,7 +38,7 @@ export function PlatformChooser({
                     type="button"
                     onClick={() => onChoose(id)}
                     className={cn(
-                      "flex min-h-14 w-full items-center gap-3 rounded-card px-4 text-left transition-transform motion-safe:hover:scale-[1.02]",
+                      "flex min-h-14 w-full items-center gap-3 rounded-card px-4 text-left border border-line transition-colors hover:border-fg",
                       !subscribed.includes(id) && "opacity-60",
                     )}
                     style={{ backgroundColor: p.tileColor, color: p.textColor }}
@@ -53,7 +53,7 @@ export function PlatformChooser({
             })}
           </ul>
           <Dialog.Close
-            className="absolute top-3 right-3 flex size-11 items-center justify-center rounded-card hover:bg-white/10"
+            className="absolute top-3 right-3 flex size-11 items-center justify-center rounded-card hover:bg-fg/10"
             aria-label="Fermer"
           >
             <X className="size-5" aria-hidden />

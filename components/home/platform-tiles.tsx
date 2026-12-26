@@ -3,7 +3,7 @@ import Link from "next/link";
 import { enabledPlatforms, type PlatformId } from "@/lib/platforms";
 import { cn } from "@/lib/utils";
 
-/** Grandes tuiles plateformes (2 colonnes mobile, 3 tablette/ordi). */
+/** Accès direct aux plateformes (2 colonnes mobile, 4 ordi). */
 export function PlatformTiles({
   subscribed,
   showAll,
@@ -16,16 +16,16 @@ export function PlatformTiles({
   const hidden = all.length - visible.length;
 
   return (
-    <section aria-labelledby="plateformes" className="mt-10">
+    <section aria-labelledby="plateformes" className="mt-12">
       <div className="flex items-baseline justify-between gap-4">
-        <h2 id="plateformes" className="text-xl font-bold md:text-2xl">
+        <h2 id="plateformes" className="text-3xl">
           Mes plateformes
         </h2>
         {hidden > 0 || showAll ? (
           <Link
             href={showAll ? "/" : "/?toutes=1"}
             scroll={false}
-            className="inline-flex min-h-11 items-center text-sm text-muted underline-offset-4 hover:text-white hover:underline"
+            className="inline-flex min-h-11 items-center text-sm text-muted underline-offset-4 hover:text-fg hover:underline"
           >
             {showAll ? "Seulement mes abonnements" : "Voir toutes les plateformes"}
           </Link>
@@ -44,38 +44,28 @@ export function PlatformTiles({
           .
         </p>
       ) : (
-        <ul className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
+        <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {visible.map((p) => (
             <li key={p.id}>
               <Link
                 href={`/watch/${p.id}`}
                 className={cn(
-                  "group relative flex aspect-video flex-col items-center justify-center gap-2 overflow-hidden rounded-tile p-4 shadow-card transition-transform duration-200 ease-netflop motion-safe:hover:scale-[1.04] motion-safe:focus-visible:scale-[1.04]",
-                  !subscribed.includes(p.id) && "opacity-60",
+                  "flex h-full min-h-24 flex-col items-center justify-center gap-1.5 rounded-tile border border-line px-3 py-4 transition-[border-color,scale] duration-150 hover:border-accent active:scale-[0.98]",
+                  !subscribed.includes(p.id) && "opacity-70 hover:opacity-100",
                 )}
-                style={{
-                  backgroundColor: p.tileColor,
-                  color: p.textColor,
-                  boxShadow: `inset 0 -4px 0 ${p.color}`,
-                }}
+                style={{ backgroundColor: p.tileColor, color: p.textColor }}
                 aria-label={`Regarder ${p.name}${p.tagline ? ` (${p.tagline})` : ""}`}
               >
-                <span
-                  className="absolute inset-0 bg-gradient-to-br from-white/10 to-black/30"
-                  aria-hidden
-                />
                 <Image
                   src={p.logo}
                   alt=""
                   width={200}
                   height={60}
-                  className="relative h-8 w-auto md:h-12"
+                  className="h-7 w-auto max-w-full object-contain md:h-8"
                   priority
                 />
                 {p.tagline ? (
-                  <span className="relative text-center text-[11px] font-medium opacity-90 md:text-sm">
-                    {p.tagline}
-                  </span>
+                  <span className="text-center text-xs leading-tight">{p.tagline}</span>
                 ) : null}
               </Link>
             </li>

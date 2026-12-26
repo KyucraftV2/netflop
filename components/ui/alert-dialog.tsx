@@ -20,17 +20,15 @@ export function AlertDialogContent({
 }) {
   return (
     <AlertDialogPrimitive.Portal>
-      <AlertDialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm" />
+      <AlertDialogPrimitive.Overlay className="fixed inset-0 z-50 voile bg-black/70" />
       <AlertDialogPrimitive.Content
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 w-[min(92vw,28rem)] -translate-x-1/2 -translate-y-1/2 rounded-tile bg-surface p-6 shadow-pop",
+          "fixed top-1/2 left-1/2 z-50 w-[min(92vw,28rem)] -translate-x-1/2 -translate-y-1/2 fenetre rounded-tile bg-surface p-6 shadow-pop",
           className,
         )}
         {...props}
       >
-        <AlertDialogPrimitive.Title className="text-lg font-bold">
-          {title}
-        </AlertDialogPrimitive.Title>
+        <AlertDialogPrimitive.Title className="text-2xl">{title}</AlertDialogPrimitive.Title>
         {description ? (
           <AlertDialogPrimitive.Description className="mt-2 text-sm text-muted">
             {description}

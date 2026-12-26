@@ -6,8 +6,8 @@ export default function GlobalError({ reset }: { error: Error; reset: () => void
       <body
         style={{
           margin: 0,
-          background: "#141414",
-          color: "#e5e5e5",
+          background: "#10211c",
+          color: "#edf3ee",
           fontFamily: "system-ui, sans-serif",
         }}
       >
@@ -15,13 +15,12 @@ export default function GlobalError({ reset }: { error: Error; reset: () => void
           style={{
             minHeight: "100dvh",
             display: "grid",
-            placeItems: "center",
-            textAlign: "center",
+            alignContent: "center",
             padding: 24,
           }}
         >
           <div>
-            <p style={{ color: "#e50914", fontWeight: 900, fontSize: 40, margin: 0 }}>NETFLOP</p>
+            <p style={{ color: "#f4d35e", fontWeight: 900, fontSize: 40, margin: 0 }}>netflop</p>
             <h1>Le service est momentanément indisponible</h1>
             <button
               type="button"
@@ -29,10 +28,10 @@ export default function GlobalError({ reset }: { error: Error; reset: () => void
               style={{
                 minHeight: 44,
                 padding: "0 20px",
-                background: "#e50914",
-                color: "#fff",
+                background: "#f4d35e",
+                color: "#10211c",
                 border: 0,
-                borderRadius: 8,
+                borderRadius: 4,
                 fontWeight: 700,
               }}
             >

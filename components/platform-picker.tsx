@@ -22,7 +22,7 @@ export function PlatformPicker({
     onChange(value.includes(id) ? value.filter((p) => p !== id) : [...value, id]);
 
   return (
-    <fieldset className="grid grid-cols-1 gap-3 sm:grid-cols-3" disabled={disabled}>
+    <fieldset className="grid grid-cols-2 gap-3 sm:grid-cols-3" disabled={disabled}>
       <legend className="sr-only">Tes abonnements</legend>
       {platforms.map((id) => {
         const p = PLATFORMS[id];
@@ -31,8 +31,8 @@ export function PlatformPicker({
           <label
             key={p.id}
             className={cn(
-              "relative flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-tile border-2 p-4 transition-all has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-white",
-              checked ? "border-white" : "border-transparent opacity-70 hover:opacity-100",
+              "relative flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-tile border-2 p-4 transition-[border-color,opacity] has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-fg",
+              checked ? "border-accent" : "border-line opacity-75 hover:opacity-100",
             )}
             style={{ backgroundColor: p.tileColor, color: p.textColor }}
           >
@@ -42,12 +42,18 @@ export function PlatformPicker({
               checked={checked}
               onChange={() => toggle(p.id)}
             />
-            <Image src={p.logo} alt={p.name} width={140} height={42} className="h-9 w-auto" />
-            {p.tagline ? <span className="text-xs opacity-80">{p.tagline}</span> : null}
+            <Image
+              src={p.logo}
+              alt={p.name}
+              width={140}
+              height={42}
+              className="h-7 w-auto max-w-[62%] object-contain"
+            />
+            {p.tagline ? <span className="text-center text-xs opacity-90">{p.tagline}</span> : null}
             <span
               className={cn(
-                "absolute top-2 right-2 flex size-6 items-center justify-center rounded-pill border-2 border-white",
-                checked ? "bg-white text-black" : "bg-transparent",
+                "absolute top-2 right-2 flex size-6 items-center justify-center rounded-sm border-2",
+                checked ? "border-accent bg-accent text-accent-fg" : "border-fg/60",
               )}
               aria-hidden
             >

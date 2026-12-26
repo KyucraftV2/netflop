@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { MessagePage } from "@/components/message-page";
+import { Button } from "@/components/ui/button";
 import { GuestClient } from "@/components/watch/guest-client";
 import { requirePageUser } from "@/lib/auth-guard";
 import { nekoUserPassword } from "@/lib/neko-secret";
@@ -21,15 +23,18 @@ export default async function EnsemblePage({ params }: { params: Promise<{ token
 
   if (!joined) {
     return (
-      <main className="flex h-full flex-col items-center justify-center gap-6 p-6 text-center">
-        <h1 className="text-2xl font-bold">Regarder ensemble</h1>
-        <p role="alert" className="max-w-md text-muted">
-          {message}
-        </p>
-        <Link href="/" className="underline">
-          Retour à l&apos;accueil
-        </Link>
-      </main>
+      <div className="h-full overflow-y-auto bg-bg">
+        <MessagePage
+          title="Regarder ensemble"
+          actions={
+            <Button asChild size="lg">
+              <Link href="/">Retour à l&apos;accueil</Link>
+            </Button>
+          }
+        >
+          <p role="alert">{message}</p>
+        </MessagePage>
+      </div>
     );
   }
   return (

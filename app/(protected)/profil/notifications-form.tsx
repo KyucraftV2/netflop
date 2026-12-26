@@ -126,14 +126,14 @@ export function NotificationsForm({
 
   if (!publicKey) {
     return (
-      <p className="mt-4 text-sm text-muted">
+      <p className="text-sm text-muted">
         Les notifications ne sont pas configurées sur ce serveur (clés VAPID absentes).
       </p>
     );
   }
 
   return (
-    <div className="mt-4 space-y-4">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         {device === "on" ? (
           <>

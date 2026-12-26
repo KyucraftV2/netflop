@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import type { TitleCardData } from "./title-card";
 import { useWatchlist } from "./watchlist-context";
 
-/** Bouton rond « + / ✓ » posé sur une affiche. */
+/** Bouton « + / ✓ » posé sur une affiche. */
 export function WatchlistButton({ item, className }: { item: TitleCardData; className?: string }) {
   const { has, toggle } = useWatchlist();
   const [pending, start] = useTransition();
@@ -28,8 +28,8 @@ export function WatchlistButton({ item, className }: { item: TitleCardData; clas
           })
         }
         className={cn(
-          "flex size-11 items-center justify-center rounded-pill border border-white/60 bg-black/70 text-white backdrop-blur transition-colors hover:border-white hover:bg-black/90 disabled:opacity-60",
-          inList && "border-white bg-white text-black hover:bg-white/90",
+          "flex size-11 items-center justify-center rounded-card bg-bg/90 text-fg transition-[background-color,scale] duration-150 hover:bg-bg active:scale-[0.94] disabled:opacity-60",
+          inList && "bg-accent text-accent-fg hover:bg-accent-hover",
           className,
         )}
       >

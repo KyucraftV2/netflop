@@ -141,7 +141,7 @@ export function ConfirmEntry({
           id={`fix-${entry.id}`}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="min-h-11 min-w-0 flex-1 rounded-card bg-surface-2 px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-white"
+          className="min-h-11 min-w-0 flex-1 rounded-card bg-surface-2 px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-fg"
         />
         <Button type="submit" variant="secondary" size="icon" aria-label="Rechercher">
           <Search />

@@ -27,14 +27,14 @@ export default async function AdminPage() {
   if (user.role !== "admin") forbidden();
 
   return (
-    <main className="mx-auto max-w-[1200px] px-4 pt-24 md:px-8">
+    <main className="mx-auto max-w-[1200px] px-4 pt-24 md:px-8 md:pt-28">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-3xl font-bold">Administration</h1>
+        <h1 className="text-6xl font-black">Administration</h1>
         <AutoRefresh />
       </div>
 
       <section aria-labelledby="actifs" className="mt-10">
-        <h2 id="actifs" className="text-xl font-semibold">
+        <h2 id="actifs" className="text-3xl">
           Navigateurs actifs
         </h2>
         <Suspense fallback={<Skeleton className="mt-4 h-24" />}>
@@ -44,7 +44,7 @@ export default async function AdminPage() {
 
       <section aria-labelledby="file" className="mt-12">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <h2 id="file" className="text-xl font-semibold">
+          <h2 id="file" className="text-3xl">
             File d&apos;attente
           </h2>
           <ClearQueueButton />
@@ -55,20 +55,20 @@ export default async function AdminPage() {
       </section>
 
       <section aria-labelledby="visionnage" className="mt-12">
-        <h2 id="visionnage" className="text-xl font-semibold">
+        <h2 id="visionnage" className="text-3xl">
           Visionnage (14 derniers jours)
         </h2>
         <Suspense fallback={<Skeleton className="mt-4 h-56" />}>
           <DailyUsage />
         </Suspense>
-        <div className="mt-6 grid gap-6 md:grid-cols-2">
-          <div className="rounded-tile bg-surface p-4">
+        <div className="mt-10 grid gap-x-12 gap-y-8 md:grid-cols-2">
+          <div>
             <h3 className="font-semibold">Par plateforme (30 jours)</h3>
             <Suspense fallback={<Skeleton className="mt-4 h-24" />}>
               <PlatformUsage />
             </Suspense>
           </div>
-          <div className="rounded-tile bg-surface p-4">
+          <div>
             <h3 className="font-semibold">Par utilisateur (30 jours)</h3>
             <Suspense fallback={<Skeleton className="mt-4 h-24" />}>
               <UserUsage />
@@ -78,7 +78,7 @@ export default async function AdminPage() {
       </section>
 
       <section aria-labelledby="seances" className="mt-12">
-        <h2 id="seances" className="text-xl font-semibold">
+        <h2 id="seances" className="text-3xl">
           Dernières séances
         </h2>
         <Suspense fallback={<Skeleton className="mt-4 h-40" />}>
@@ -87,7 +87,7 @@ export default async function AdminPage() {
       </section>
 
       <section aria-labelledby="utilisateurs" className="mt-12">
-        <h2 id="utilisateurs" className="text-xl font-semibold">
+        <h2 id="utilisateurs" className="text-3xl">
           Utilisateurs
         </h2>
         <Suspense fallback={<Skeleton className="mt-4 h-40" />}>
@@ -98,15 +98,15 @@ export default async function AdminPage() {
   );
 }
 
-const th = "px-3 py-2 text-left text-xs font-semibold tracking-wide text-muted uppercase";
-const td = "px-3 py-3 align-middle";
+const th = "py-2 pr-4 text-left text-sm font-normal text-muted";
+const td = "py-3 pr-4 align-middle tabular-nums";
 
 async function ActiveBrowsers() {
   const rows = await listActiveBrowsersForAdmin().catch(() => null);
   if (rows === null) return <p className="mt-4 text-danger">docker-proxy injoignable.</p>;
   if (rows.length === 0) return <p className="mt-4 text-muted">Aucun navigateur en cours.</p>;
   return (
-    <div className="mt-4 overflow-x-auto rounded-tile bg-surface">
+    <div className="mt-4 relative overflow-x-auto border-b border-line">
       <table className="w-full min-w-[640px] text-sm">
         <thead>
           <tr>
@@ -123,7 +123,7 @@ async function ActiveBrowsers() {
         </thead>
         <tbody>
           {rows.map((b) => (
-            <tr key={b.slug} className="border-t border-white/5">
+            <tr key={b.slug} className="border-t border-line">
               <td className={td}>{b.slug}</td>
               <td className={td}>{b.slot ?? "?"}</td>
               <td className={td}>{b.status}</td>
@@ -167,7 +167,7 @@ async function RecentSessions() {
   const rows = await recentSessions(30);
   if (rows.length === 0) return <p className="mt-4 text-muted">Aucune séance terminée.</p>;
   return (
-    <div className="mt-4 overflow-x-auto rounded-tile bg-surface">
+    <div className="mt-4 relative overflow-x-auto border-b border-line">
       <table className="w-full min-w-[640px] text-sm">
         <thead>
           <tr>
@@ -180,7 +180,7 @@ async function RecentSessions() {
         </thead>
         <tbody>
           {rows.map((e) => (
-            <tr key={e.id} className="border-t border-white/5">
+            <tr key={e.id} className="border-t border-line">
               <td className={td}>{formatDateTime(e.stoppedAt)}</td>
               <td className={td}>{e.slug}</td>
               <td className={td}>
@@ -200,9 +200,9 @@ async function Queue() {
   const rows = await listQueueForAdmin();
   if (rows.length === 0) return <p className="mt-4 text-muted">Personne n&apos;attend.</p>;
   return (
-    <ol className="mt-4 space-y-2">
+    <ol className="mt-4 divide-y divide-line border-y border-line">
       {rows.map((q, i) => (
-        <li key={q.slug} className="flex items-center gap-3 rounded-card bg-surface px-4 py-3">
+        <li key={q.slug} className="flex items-center gap-3 py-3">
           <span className="font-bold">{i + 1}.</span>
           <span>{q.displayName}</span>
           <PlatformBadge id={q.platform} />
@@ -220,7 +220,7 @@ async function Users() {
   ]);
   const running = new Set(active.map((b) => b.slug));
   return (
-    <div className="mt-4 overflow-x-auto rounded-tile bg-surface">
+    <div className="mt-4 relative overflow-x-auto border-b border-line">
       <table className="w-full min-w-[640px] text-sm">
         <thead>
           <tr>
@@ -236,7 +236,7 @@ async function Users() {
         </thead>
         <tbody>
           {rows.map((u) => (
-            <tr key={u.id} className="border-t border-white/5">
+            <tr key={u.id} className="border-t border-line">
               <td className={td}>{u.displayName}</td>
               <td className={td}>{u.slug}</td>
               <td className={td}>{u.role === "admin" ? "Admin" : "Utilisateur"}</td>

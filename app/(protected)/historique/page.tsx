@@ -31,8 +31,10 @@ export default async function HistoryPage({
       href={href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "inline-flex min-h-11 items-center rounded-pill border px-4 text-sm",
-        active ? "border-white bg-white text-black" : "border-white/25 hover:border-white",
+        "inline-flex min-h-11 items-center rounded-card border px-3.5 text-sm transition-colors",
+        active
+          ? "border-accent bg-accent font-semibold text-accent-fg"
+          : "border-line hover:border-fg",
       )}
     >
       {label}
@@ -40,21 +42,23 @@ export default async function HistoryPage({
   );
 
   return (
-    <main className="mx-auto max-w-[1100px] px-4 pt-24 md:px-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-3xl font-bold">Historique</h1>
+    <main className="mx-auto max-w-[1200px] px-4 pt-24 md:px-8 md:pt-28">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-6xl font-black">Historique</h1>
+          <p className="mt-2 text-muted">
+            Rempli automatiquement pendant que tu regardes. Toi seul y as accès.
+          </p>
+        </div>
         <ClearHistoryButton disabled={rows.length + toConfirm.length === 0} />
       </div>
-      <p className="mt-1 text-sm text-muted">
-        Rempli automatiquement pendant que tu regardes. Toi seul y as accès.
-      </p>
 
       {toConfirm.length > 0 ? (
         <section
           aria-labelledby="a-confirmer"
           className="mt-10 rounded-tile border border-warning/40 bg-warning/5 p-4 md:p-6"
         >
-          <h2 id="a-confirmer" className="text-xl font-semibold">
+          <h2 id="a-confirmer" className="text-3xl">
             À confirmer ({toConfirm.length})
           </h2>
           <p className="mt-1 text-sm text-muted">
@@ -92,52 +96,95 @@ export default async function HistoryPage({
           Rien pour l&apos;instant. Lance une lecture : ça se remplit tout seul.
         </p>
       ) : (
-        <ol className="mt-6 divide-y divide-white/5 rounded-tile bg-surface">
-          {rows.map((r) => {
-            const ep = r.type === "tv" ? episodeLabel(r.season, r.episode) : null;
-            return (
-              <li key={r.id} className="flex items-center gap-3 p-3 md:gap-4 md:p-4">
-                <span className="relative aspect-[2/3] w-12 shrink-0 overflow-hidden rounded-[4px] bg-surface-2 md:w-14">
-                  {r.posterPath ? (
-                    <Image
-                      src={`https://image.tmdb.org/t/p/w185${r.posterPath}`}
-                      alt=""
-                      fill
-                      sizes="56px"
-                      className="object-cover"
-                    />
-                  ) : null}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">{r.title}</span>
-                  <span className="block truncate text-xs text-muted">
-                    {[ep, r.episodeTitle, formatDateTime(r.lastWatchedAt)]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
-                  <span className="mt-1 flex items-center gap-2">
-                    <PlatformBadge id={r.platform} />
-                    {r.completed ? (
-                      <span className="text-xs text-success">Vu</span>
-                    ) : (
-                      <span
-                        className="h-1 w-20 rounded-pill bg-white/20"
-                        aria-label={`${Math.round(r.percent * 100)} % vu`}
+        <div className="mt-8">
+          {groupByDay(rows).map(([day, entries]) => (
+            <section
+              key={day}
+              aria-label={day}
+              className="grid grid-cols-[minmax(0,1fr)] gap-x-10 border-t border-line py-5 md:grid-cols-[13rem_minmax(0,1fr)]"
+            >
+              <h2 className="py-2 text-2xl text-accent first-letter:uppercase md:py-4">{day}</h2>
+              <ol className="divide-y divide-line">
+                {entries.map((r) => {
+                  const ep = r.type === "tv" ? episodeLabel(r.season, r.episode) : null;
+                  return (
+                    <li key={r.id} className="flex items-center gap-3 py-3 md:gap-5">
+                      <time
+                        dateTime={new Date(r.lastWatchedAt).toISOString()}
+                        className="hidden w-11 shrink-0 text-sm text-muted tabular-nums sm:block"
                       >
-                        <span
-                          className="block h-full rounded-pill bg-accent"
-                          style={{ width: `${Math.round(r.percent * 100)}%` }}
-                        />
+                        {timeOf(r.lastWatchedAt)}
+                      </time>
+                      <span className="relative aspect-[2/3] w-12 shrink-0 overflow-hidden rounded-card bg-surface-2 md:w-14">
+                        {r.posterPath ? (
+                          <Image
+                            src={`https://image.tmdb.org/t/p/w185${r.posterPath}`}
+                            alt=""
+                            fill
+                            sizes="56px"
+                            className="object-cover"
+                          />
+                        ) : null}
                       </span>
-                    )}
-                  </span>
-                </span>
-                <EntryActions id={r.id} title={r.title} completed={r.completed} />
-              </li>
-            );
-          })}
-        </ol>
+                      <span className="min-w-0 flex-1">
+                        <span className="line-clamp-2 leading-snug font-semibold">{r.title}</span>
+                        <span className="block truncate text-sm text-muted">
+                          <span className="sm:hidden">
+                            {timeOf(r.lastWatchedAt)}
+                            {ep || r.episodeTitle ? " · " : ""}
+                          </span>
+                          {[ep, r.episodeTitle].filter(Boolean).join(" · ")}
+                        </span>
+                        <span className="mt-1.5 flex items-center gap-2.5">
+                          <PlatformBadge id={r.platform} />
+                          {r.completed ? (
+                            <span className="text-sm text-success">Vu</span>
+                          ) : (
+                            <span
+                              role="img"
+                              className="h-1 w-14 bg-fg/20 sm:w-20"
+                              aria-label={`${Math.round(r.percent * 100)} % vu`}
+                            >
+                              <span
+                                className="block h-full bg-accent"
+                                style={{ width: `${Math.round(r.percent * 100)}%` }}
+                              />
+                            </span>
+                          )}
+                        </span>
+                      </span>
+                      <EntryActions id={r.id} title={r.title} completed={r.completed} />
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          ))}
+        </div>
       )}
     </main>
   );
+}
+
+const dayFormat = new Intl.DateTimeFormat("fr-FR", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "Europe/Paris",
+});
+const timeFormat = new Intl.DateTimeFormat("fr-FR", {
+  timeStyle: "short",
+  timeZone: "Europe/Paris",
+});
+const timeOf = (d: Date | string) => timeFormat.format(new Date(d));
+
+/** Regroupe par jour (heure de Paris) en gardant l'ordre reçu, du plus récent au plus ancien. */
+function groupByDay<T extends { lastWatchedAt: Date | string }>(rows: T[]): [string, T[]][] {
+  const days = new Map<string, T[]>();
+  for (const r of rows) {
+    const day = dayFormat.format(new Date(r.lastWatchedAt));
+    days.set(day, [...(days.get(day) ?? []), r]);
+  }
+  return [...days];
 }

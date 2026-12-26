@@ -53,10 +53,10 @@ export function SearchBox() {
         inputRef.current?.blur();
       }}
       className={cn(
-        "flex h-11 items-center rounded-card border transition-all duration-200",
+        "flex h-11 items-center rounded-card border transition-[width,background-color,border-color] duration-200",
         open
-          ? "w-[min(60vw,22rem)] border-white/40 bg-black/70 pl-3"
-          : "w-11 border-transparent bg-transparent md:w-[22rem] md:border-white/25 md:bg-black/40 md:pl-3",
+          ? "w-[min(60vw,22rem)] border-fg/40 bg-surface pl-3"
+          : "w-11 border-transparent bg-transparent md:w-[22rem] md:border-line md:bg-surface md:pl-3",
       )}
     >
       <button
