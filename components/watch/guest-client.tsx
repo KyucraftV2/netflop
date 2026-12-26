@@ -41,12 +41,12 @@ export function GuestClient({
   const src = `/b/${hostSlug}/?usr=${encodeURIComponent(guestSlug)}&pwd=${encodeURIComponent(password)}&embed=1`;
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-black">
+    <div className="relative h-full w-full overflow-hidden bg-bg">
       {ended ? (
-        <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
-          <h1 className="text-2xl font-bold">La séance est terminée</h1>
-          <p className="text-muted">{hostName} a quitté ou a retiré l&apos;invitation.</p>
-          <Link href="/" className="underline">
+        <div className="mx-auto flex h-full max-w-4xl flex-col items-start justify-center gap-4 p-6">
+          <h1 className="text-5xl md:text-7xl">La séance est terminée</h1>
+          <p className="text-lg text-muted">{hostName} a quitté ou a retiré l&apos;invitation.</p>
+          <Link href="/" className="inline-flex min-h-11 items-center underline">
             Retour à l&apos;accueil
           </Link>
         </div>
@@ -63,12 +63,12 @@ export function GuestClient({
       <div
         role="toolbar"
         aria-label="Regarder ensemble"
-        className="safe-top safe-x absolute inset-x-0 top-0 z-30 flex items-center gap-3 bg-gradient-to-b from-black/85 to-transparent px-3 py-2"
+        className="safe-top safe-x absolute inset-x-0 top-0 z-30 flex items-center gap-3 border-b border-line bg-bg px-3 py-2"
       >
         <Link
           href="/"
           aria-label="Retour à l'accueil"
-          className="flex size-11 items-center justify-center rounded-pill hover:bg-white/10"
+          className="flex size-11 items-center justify-center rounded-card hover:bg-fg/10"
         >
           <ArrowLeft aria-hidden />
         </Link>

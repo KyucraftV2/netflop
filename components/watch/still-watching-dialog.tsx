@@ -34,13 +34,13 @@ export function StillWatchingDialog({
   return (
     <Dialog.Root open={open}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm" />
+        <Dialog.Overlay className="fixed inset-0 z-50 voile bg-black/75" />
         <Dialog.Content
-          className="fixed top-1/2 left-1/2 z-50 w-[min(92vw,26rem)] -translate-x-1/2 -translate-y-1/2 rounded-tile bg-surface p-6 text-center shadow-pop"
+          className="fixed top-1/2 left-1/2 z-50 w-[min(92vw,26rem)] -translate-x-1/2 -translate-y-1/2 fenetre rounded-tile bg-surface p-6 shadow-pop"
           onEscapeKeyDown={(e) => e.preventDefault()}
           onPointerDownOutside={(e) => e.preventDefault()}
         >
-          <Dialog.Title className="text-2xl font-bold">Tu regardes toujours ?</Dialog.Title>
+          <Dialog.Title className="text-4xl">Tu regardes toujours ?</Dialog.Title>
           <Dialog.Description className="mt-3 text-muted">
             Sans réponse, ton navigateur s&apos;arrêtera dans {mm}:{ss} pour libérer la place.
           </Dialog.Description>

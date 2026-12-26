@@ -103,15 +103,15 @@ export function InvitePanel({ onClose }: { onClose: () => void }) {
     <div
       role="dialog"
       aria-label="Regarder ensemble"
-      className="safe-px absolute top-16 right-2 z-40 w-[min(92vw,24rem)] rounded-tile bg-surface/95 p-4 shadow-pop backdrop-blur md:right-4"
+      className="safe-px absolute top-16 right-2 z-40 w-[min(92vw,24rem)] rounded-tile fenetre border border-line bg-surface p-4 shadow-pop md:right-4"
     >
       <div className="flex items-center justify-between">
-        <h2 className="font-semibold">Regarder ensemble</h2>
+        <h2 className="text-2xl">Regarder ensemble</h2>
         <Button variant="ghost" size="icon" onClick={onClose} aria-label="Fermer">
           <X />
         </Button>
       </div>
-      <p className="mt-1 text-xs text-muted">
+      <p className="mt-1 text-sm text-muted">
         Invite un membre de Netflop dans ton navigateur. Il regarde en lecture seule ; tu peux lui
         prêter la souris et le clavier. Le lien ne sert qu&apos;une fois et expire à la fin de ta
         séance (3 h au plus).
@@ -123,7 +123,7 @@ export function InvitePanel({ onClose }: { onClose: () => void }) {
             readOnly
             value={link}
             aria-label="Lien d'invitation"
-            className="min-h-11 min-w-0 flex-1 rounded-card bg-black/40 px-3 text-xs"
+            className="min-h-11 min-w-0 flex-1 rounded-card bg-bg px-3 text-xs"
             onFocus={(e) => e.currentTarget.select()}
           />
           <Button size="icon" variant="ghost" onClick={copy} aria-label="Copier le lien">
@@ -145,7 +145,7 @@ export function InvitePanel({ onClose }: { onClose: () => void }) {
           {invites.map((inv) => (
             <li
               key={inv.id}
-              className="flex items-center gap-2 rounded-card bg-black/30 p-2 text-sm"
+              className="flex items-center gap-2 rounded-card bg-surface-2 p-2 text-sm"
             >
               <span className="min-w-0 flex-1 truncate">
                 {inv.guestName ?? <span className="text-muted">Lien pas encore ouvert</span>}

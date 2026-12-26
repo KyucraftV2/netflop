@@ -1,6 +1,5 @@
 "use client";
 
-import { Film, Tv } from "lucide-react";
 import Image from "next/image";
 import { PlatformBadge } from "@/components/platform-badge";
 import type { PlatformId } from "@/lib/platforms";
@@ -39,7 +38,7 @@ export function TitleCard({
         !item.available && "opacity-55 grayscale-[60%]",
       )}
     >
-      <span className="relative block aspect-[2/3] w-full overflow-hidden rounded-card bg-surface-2 shadow-card transition-transform duration-200 ease-netflop motion-safe:group-hover:scale-[1.03] motion-safe:group-focus-visible:scale-[1.03]">
+      <span className="relative block aspect-[2/3] w-full overflow-hidden rounded-card bg-surface-2 outline-2 outline-offset-2 outline-transparent transition-[outline-color] duration-150 group-hover:outline-accent">
         {item.posterPath ? (
           <Image
             src={`https://image.tmdb.org/t/p/w342${item.posterPath}`}
@@ -49,26 +48,23 @@ export function TitleCard({
             className="object-cover"
           />
         ) : (
-          <span className="flex h-full items-center justify-center p-3 text-center text-sm text-muted">
+          <span className="flex h-full items-end p-3 font-display text-3xl leading-[0.9] font-extrabold text-muted">
             {item.title}
           </span>
         )}
-        <span className="absolute inset-x-0 bottom-0 flex flex-wrap gap-1 bg-gradient-to-t from-black/90 to-transparent p-2 pt-8">
+      </span>
+      <span className="mt-2.5 line-clamp-2 leading-snug font-semibold">{item.title}</span>
+      <span className="mt-0.5 text-sm text-muted">
+        {item.type === "movie" ? "Film" : "Série"}
+        {item.year ? `, ${item.year}` : ""}
+      </span>
+      {item.platforms.length > 0 ? (
+        <span className="mt-1.5 flex flex-wrap gap-1">
           {item.platforms.map((p) => (
             <PlatformBadge key={p} id={p} dimmed={!subscribed.includes(p)} />
           ))}
         </span>
-      </span>
-      <span className="mt-2 line-clamp-2 text-sm font-semibold">{item.title}</span>
-      <span className="mt-0.5 flex items-center gap-1 text-xs text-muted">
-        {item.type === "movie" ? (
-          <Film className="size-3" aria-hidden />
-        ) : (
-          <Tv className="size-3" aria-hidden />
-        )}
-        {item.type === "movie" ? "Film" : "Série"}
-        {item.year ? ` · ${item.year}` : ""}
-      </span>
+      ) : null}
     </button>
   );
 }

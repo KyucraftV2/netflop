@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { Suspense } from "react";
-import { ContinueRow } from "@/components/home/continue-row";
-import { Hero } from "@/components/home/hero";
+import { ContinueSection as ContinueCards } from "@/components/home/continue-section";
+import { Welcome } from "@/components/home/welcome";
 import { PlatformTiles } from "@/components/home/platform-tiles";
 import { PosterRow } from "@/components/home/poster-row";
 import { SearchResults } from "@/components/home/search-results";
@@ -42,6 +42,7 @@ export default async function HomePage({
             <Suspense fallback={<HeroAndRowSkeleton />}>
               <ContinueSection userId={user.id} name={user.displayName} />
             </Suspense>
+            <PlatformTiles subscribed={subscribed} showAll={toutes === "1"} />
             {inList.length > 0 ? (
               <Suspense fallback={<RowSkeleton />}>
                 <WatchlistSection userId={user.id} subscribed={subscribed} />
@@ -50,7 +51,6 @@ export default async function HomePage({
             <Suspense fallback={null}>
               <ForYouSection userId={user.id} subscribed={subscribed} />
             </Suspense>
-            <PlatformTiles subscribed={subscribed} showAll={toutes === "1"} />
           </>
         )}
       </main>
@@ -72,12 +72,7 @@ async function ContinueSection({ userId, name }: { userId: string; name: string 
     log.warn("continuer à regarder", { error: errorMessage(err) });
     return [];
   });
-  return (
-    <>
-      <Hero card={cards[0] ?? null} name={name} />
-      <ContinueRow cards={cards} />
-    </>
-  );
+  return cards.length > 0 ? <ContinueCards cards={cards} /> : <Welcome name={name} />;
 }
 
 async function WatchlistSection({
@@ -135,14 +130,11 @@ async function ForYouSection({
 
 function RowSkeleton() {
   return (
-    <div className="mt-8">
-      <Skeleton className="h-6 w-40" />
-      <div className="mt-3 flex gap-3 overflow-hidden">
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <Skeleton
-            key={i}
-            className="aspect-[2/3] w-[38vw] shrink-0 sm:w-[26vw] md:w-[18vw] lg:w-[14vw]"
-          />
+    <div className="mt-12">
+      <Skeleton className="h-8 w-40" />
+      <div className="mt-4 flex gap-4 overflow-hidden">
+        {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+          <Skeleton key={i} className="aspect-[2/3] w-36 shrink-0 md:w-44" />
         ))}
       </div>
     </div>
@@ -152,16 +144,8 @@ function RowSkeleton() {
 function HeroAndRowSkeleton() {
   return (
     <div className="pt-24">
-      <Skeleton className="h-[40vh] w-full" />
-      <Skeleton className="mt-8 h-6 w-56" />
-      <div className="mt-3 flex gap-3 overflow-hidden">
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton
-            key={i}
-            className="aspect-video w-[70vw] shrink-0 sm:w-[42vw] md:w-[28vw] lg:w-[22vw]"
-          />
-        ))}
-      </div>
+      <Skeleton className="h-7 w-56" />
+      <Skeleton className="mt-4 h-[26rem] w-full" />
     </div>
   );
 }

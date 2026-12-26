@@ -14,7 +14,7 @@ export function PlatformBadge({
   return (
     <span
       className={cn(
-        "inline-flex h-6 items-center rounded-[4px] px-2 text-[11px] font-bold tracking-wide whitespace-nowrap",
+        "inline-flex h-5 items-center rounded-sm px-1.5 text-xs font-semibold whitespace-nowrap",
         dimmed && "opacity-50 grayscale",
         className,
       )}

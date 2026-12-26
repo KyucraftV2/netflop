@@ -34,7 +34,7 @@ export function KeyboardPanel({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div className="safe-bottom safe-px absolute inset-x-0 bottom-0 z-40 bg-surface/95 p-3 shadow-pop backdrop-blur">
+    <div className="safe-bottom safe-px absolute inset-x-0 bottom-0 z-40 border-t border-line bg-surface p-3">
       <form
         className="mx-auto flex max-w-3xl items-center gap-2"
         onSubmit={async (e) => {
@@ -60,7 +60,7 @@ export function KeyboardPanel({ onClose }: { onClose: () => void }) {
           enterKeyHint="send"
           maxLength={512}
           placeholder="Tape ici, puis Envoyer"
-          className="min-h-11 min-w-0 flex-1 rounded-card bg-surface-2 px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-white"
+          className="min-h-11 min-w-0 flex-1 rounded-card bg-surface-2 px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-fg"
         />
         <Button type="submit" size="icon" disabled={sending || !text} aria-label="Envoyer le texte">
           <Send />

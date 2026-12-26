@@ -19,10 +19,10 @@ export function RotateHint() {
 
   if (!portrait || dismissed) return null;
   return (
-    <div className="safe-px absolute inset-0 z-20 flex flex-col items-center justify-center gap-5 bg-black/90 text-center">
-      <Smartphone className="size-14 rotate-90 text-accent motion-safe:animate-pulse" aria-hidden />
-      <p className="text-xl font-bold">Tourne ton téléphone</p>
-      <p className="text-sm text-muted">La vidéo s&apos;affiche bien mieux en paysage.</p>
+    <div className="safe-px absolute inset-0 z-20 flex flex-col items-start justify-center gap-4 bg-bg px-6">
+      <Smartphone className="size-14 rotate-90 text-accent" aria-hidden />
+      <p className="font-display text-5xl leading-none font-extrabold">Tourne ton téléphone</p>
+      <p className="text-lg text-muted">La vidéo s&apos;affiche bien mieux en paysage.</p>
       <Button variant="secondary" onClick={() => setDismissed(true)}>
         Continuer en portrait
       </Button>

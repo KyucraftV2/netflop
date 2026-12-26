@@ -11,7 +11,7 @@ export type SleepState = { at: string | null; afterEpisode: boolean };
 export type SleepChoice = { mode: "off" | "episode" } | { minutes: number };
 
 const itemClass =
-  "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-card px-3 text-sm outline-none data-[highlighted]:bg-white/10";
+  "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-card px-3 text-sm outline-none data-[highlighted]:bg-fg/10";
 
 function remaining(at: string, now: number): string {
   const min = Math.max(0, Math.round((new Date(at).getTime() - now) / 60_000));
@@ -64,12 +64,12 @@ export function SleepMenu({
       <DropdownMenu.Content
         align="end"
         sideOffset={8}
-        className="z-50 min-w-60 rounded-tile border border-white/10 bg-surface p-2 shadow-pop"
+        className="menu z-50 min-w-60 rounded-tile border border-line bg-surface p-2 shadow-pop"
       >
         <DropdownMenu.Label className="px-3 py-2 text-sm font-semibold">
           Minuteur de sommeil
         </DropdownMenu.Label>
-        <DropdownMenu.Separator className="my-1 h-px bg-white/10" />
+        <DropdownMenu.Separator className="my-1 h-px bg-fg/10" />
         <DropdownMenu.Item className={itemClass} onSelect={() => onChoose({ mode: "episode" })}>
           <Check className={cn("size-4", !sleep.afterEpisode && "invisible")} aria-hidden />
           Fin de l&apos;épisode ou du film
@@ -86,7 +86,7 @@ export function SleepMenu({
         ))}
         {active ? (
           <>
-            <DropdownMenu.Separator className="my-1 h-px bg-white/10" />
+            <DropdownMenu.Separator className="my-1 h-px bg-fg/10" />
             <DropdownMenu.Item className={itemClass} onSelect={() => onChoose({ mode: "off" })}>
               <span className="size-4" aria-hidden />
               Désactiver

@@ -2,53 +2,112 @@
 
 /*
  * Design tokens Netflop — fichier UNIQUE.
- * Couleurs, rayons, ombres et durées ; utilisés via les classes Tailwind
- * (bg-bg, bg-surface, text-fg, text-muted, bg-accent, rounded-card, shadow-card…).
+ * Vert sapin (la salle éteinte) et jaune ampoule (l'action) : deux teintes qu'aucune
+ * plateforme n'utilise, pour que leurs couleurs restent lisibles sur les badges.
+ * Utilisés via les classes Tailwind (bg-bg, text-muted, bg-accent, font-display…).
  */
 @theme {
-  --color-bg: #141414;
-  --color-surface: #1f1f1f;
-  --color-surface-2: #2a2a2a;
-  --color-surface-3: #3a3a3a;
-  --color-fg: #e5e5e5;
-  --color-muted: #a3a3a3;
-  --color-accent: #e50914;
-  --color-accent-hover: #f6121d;
-  --color-success: #46d369;
-  --color-warning: #f5b50a;
-  --color-danger: #ff4d4f;
+  --color-bg: #10211c;
+  --color-surface: #182d26;
+  --color-surface-2: #213a31;
+  --color-surface-3: #2f4d42;
+  --color-line: rgb(237 243 238 / 0.15);
+  --color-fg: #edf3ee;
+  --color-muted: #a6bbb0;
+  --color-accent: #f4d35e;
+  --color-accent-hover: #f9e08a;
+  --color-accent-fg: #10211c;
+  --color-success: #8fd694;
+  --color-warning: #ffae5c;
+  --color-danger: #ff8073;
 
-  --font-sans:
-    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
-    "Noto Sans", sans-serif;
+  --font-sans: var(--font-texte), system-ui, sans-serif;
+  --font-display: var(--font-titre), var(--font-texte), system-ui, sans-serif;
 
-  --radius-card: 0.5rem;
-  --radius-tile: 0.75rem;
+  --radius-card: 0.25rem;
+  --radius-tile: 0.375rem;
   --radius-pill: 9999px;
 
-  --shadow-card: 0 4px 16px rgb(0 0 0 / 0.45);
-  --shadow-pop: 0 12px 40px rgb(0 0 0 / 0.6);
+  --shadow-card: 0 1px 3px rgb(4 12 9 / 0.4);
+  --shadow-pop: 0 10px 28px rgb(4 12 9 / 0.55);
 
-  --ease-netflop: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-netflop: cubic-bezier(0.23, 1, 0.32, 1);
+
+  /* Le « o » de Netflop bascule, rebondit, se relève. */
+  --animate-flop: flop 1.8s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+  @keyframes flop {
+    0%,
+    12% {
+      transform: none;
+    }
+    38% {
+      transform: translateY(14px) rotate(90deg);
+    }
+    46% {
+      transform: translateY(11px) rotate(80deg);
+    }
+    54%,
+    82% {
+      transform: translateY(14px) rotate(90deg);
+    }
+    100% {
+      transform: none;
+    }
+  }
 }
 
 @layer base {
   html {
     color-scheme: dark;
+    accent-color: var(--color-accent);
+    scrollbar-color: var(--color-surface-3) var(--color-bg);
     -webkit-tap-highlight-color: transparent;
   }
   body {
     @apply bg-bg text-fg font-sans antialiased;
     min-height: 100dvh;
   }
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    font-weight: 800;
+    line-height: 1;
+    text-wrap: balance;
+  }
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-accent-fg);
+  }
   :focus-visible {
-    outline: 3px solid #fff;
+    outline: 3px solid var(--color-fg);
     outline-offset: 2px;
-    border-radius: 4px;
+  }
+}
+
+/* Menus : partent de leur déclencheur. Fenêtres : restent centrées. */
+@keyframes apparait {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+@keyframes voile {
+  from {
+    opacity: 0;
   }
 }
 
 @layer utilities {
+  .menu {
+    transform-origin: var(--radix-dropdown-menu-content-transform-origin);
+    animation: apparait 160ms var(--ease-netflop);
+  }
+  .fenetre {
+    animation: apparait 220ms var(--ease-netflop);
+  }
+  .voile {
+    animation: voile 220ms ease-out;
+  }
   .scrollbar-none {
     scrollbar-width: none;
   }

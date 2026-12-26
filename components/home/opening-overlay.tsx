@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
+import { FlopLoader } from "@/components/logo";
 import { PLATFORMS, type PlatformId } from "@/lib/platforms";
 
 export function OpeningOverlay({ title, platform }: { title: string; platform: PlatformId }) {
@@ -8,12 +8,14 @@ export function OpeningOverlay({ title, platform }: { title: string; platform: P
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-black/85 px-6 text-center backdrop-blur"
+      className="voile safe-px fixed inset-0 z-50 flex flex-col justify-center gap-8 bg-bg text-fg"
     >
-      <Loader2 className="size-10 animate-spin text-accent" aria-hidden />
-      <p className="text-xl font-bold">
-        Ouverture de « {title} » sur {PLATFORMS[platform].name}…
-      </p>
+      <div className="mx-auto w-full max-w-4xl">
+        <FlopLoader className="-ml-4 h-20" />
+        <p className="mt-6 font-display text-5xl leading-none font-extrabold text-balance md:text-7xl">
+          Ouverture de « {title} » sur {PLATFORMS[platform].name}…
+        </p>
+      </div>
     </div>
   );
 }

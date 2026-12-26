@@ -59,7 +59,7 @@ export function SearchResults({ subscribed }: { subscribed: PlatformId[] }) {
   return (
     <section aria-labelledby="resultats" className="mt-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 id="resultats" className="text-xl font-bold md:text-2xl">
+        <h2 id="resultats" className="text-4xl">
           Résultats pour « {q} »
         </h2>
         <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">

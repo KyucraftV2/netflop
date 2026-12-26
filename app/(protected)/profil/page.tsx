@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { logout } from "@/app/actions/profile";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -33,70 +33,89 @@ export default async function ProfilePage() {
   ]);
 
   return (
-    <main className="mx-auto max-w-3xl px-4 pt-24 md:px-8">
-      <h1 className="text-3xl font-bold">Profil</h1>
-      <p className="mt-1 text-muted">
-        {user.displayName} · {user.email ?? "pas d'e-mail"}
+    <main className="mx-auto max-w-[1200px] px-4 pt-24 md:px-8 md:pt-28">
+      <h1 className="text-6xl font-black">Profil</h1>
+      <p className="mt-2 text-muted">
+        {user.displayName}, {user.email ?? "pas d'e-mail"}
       </p>
 
-      <section aria-labelledby="abonnements" className="mt-10">
-        <h2 id="abonnements" className="text-xl font-semibold">
-          Mes abonnements
-        </h2>
-        <p className="mt-1 text-sm text-muted">
-          Utilisé par le filtre « mes abonnements » de la recherche et par l&apos;accueil.
-        </p>
-        <SubscriptionsForm initial={subs.map((s) => s.platform)} available={enabledPlatformIds()} />
-      </section>
-
-      <section aria-labelledby="navigateur" className="mt-12">
-        <h2 id="navigateur" className="text-xl font-semibold">
-          Mon navigateur
-        </h2>
-        <Suspense fallback={<Skeleton className="mt-4 h-28" />}>
-          <BrowserSection slug={user.slug} />
-        </Suspense>
-      </section>
-
-      <section aria-labelledby="qualite" className="mt-12">
-        <h2 id="qualite" className="text-xl font-semibold">
-          Qualité vidéo
-        </h2>
-        <QualityForm initial={row?.videoQuality ?? "normal"} />
-      </section>
-
-      <section aria-labelledby="pause" className="mt-12">
-        <h2 id="pause" className="text-xl font-semibold">
-          Pause prolongée
-        </h2>
-        <p className="mt-1 text-sm text-muted">
-          Une vidéo en pause trop longtemps libère le navigateur pour les autres. Ta progression est
-          enregistrée.
-        </p>
-        <PauseForm initial={row?.pausedStopMinutes ?? null} max={getConfig().PAUSED_STOP_MINUTES} />
-      </section>
-
-      <section aria-labelledby="notifications" className="mt-12">
-        <h2 id="notifications" className="text-xl font-semibold">
-          Notifications
-        </h2>
-        <NotificationsForm
-          publicKey={pushConfig()?.publicKey ?? null}
-          initial={{
-            newEpisodes: row?.notifyNewEpisodes ?? true,
-            queue: row?.notifyQueue ?? true,
-          }}
-        />
-      </section>
-
-      <section className="mt-12 border-t border-white/10 pt-8">
-        <form action={logout}>
+      <div className="mt-10">
+        <Setting
+          id="abonnements"
+          title="Mes abonnements"
+          hint="Utilisé par le filtre « mes abonnements » de la recherche et par l'accueil."
+        >
+          <SubscriptionsForm
+            initial={subs.map((s) => s.platform)}
+            available={enabledPlatformIds()}
+          />
+        </Setting>
+        <Setting
+          id="navigateur"
+          title="Mon navigateur"
+          hint="Réinitialiser efface ton profil de navigateur (connexions aux plateformes, cookies) : utile pour changer de compte Netflix ou en cas de bug."
+        >
+          <Suspense fallback={<Skeleton className="h-20" />}>
+            <BrowserSection slug={user.slug} />
+          </Suspense>
+        </Setting>
+        <Setting id="qualite" title="Qualité vidéo">
+          <QualityForm initial={row?.videoQuality ?? "normal"} />
+        </Setting>
+        <Setting
+          id="pause"
+          title="Pause prolongée"
+          hint="Une vidéo en pause trop longtemps libère le navigateur pour les autres. Ta progression est enregistrée."
+        >
+          <PauseForm
+            initial={row?.pausedStopMinutes ?? null}
+            max={getConfig().PAUSED_STOP_MINUTES}
+          />
+        </Setting>
+        <Setting id="notifications" title="Notifications">
+          <NotificationsForm
+            publicKey={pushConfig()?.publicKey ?? null}
+            initial={{
+              newEpisodes: row?.notifyNewEpisodes ?? true,
+              queue: row?.notifyQueue ?? true,
+            }}
+          />
+        </Setting>
+        <form action={logout} className="border-t border-line pt-8">
           <Button type="submit" variant="outline">
             Se déconnecter
           </Button>
         </form>
-      </section>
+      </div>
     </main>
+  );
+}
+
+/** Un réglage : intitulé et explication à gauche, commandes à droite (empilés sur mobile). */
+function Setting({
+  id,
+  title,
+  hint,
+  children,
+}: {
+  id: string;
+  title: string;
+  hint?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      aria-labelledby={id}
+      className="grid gap-x-12 gap-y-5 border-t border-line py-8 md:grid-cols-[17rem_minmax(0,1fr)] md:py-10"
+    >
+      <div>
+        <h2 id={id} className="text-3xl">
+          {title}
+        </h2>
+        {hint ? <p className="mt-2 max-w-prose text-sm text-muted">{hint}</p> : null}
+      </div>
+      <div className="min-w-0">{children}</div>
+    </section>
   );
 }
 

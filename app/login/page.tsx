@@ -28,29 +28,33 @@ export default async function LoginPage({
     : null;
 
   return (
-    <main className="safe-px flex min-h-dvh flex-col items-center justify-center bg-[radial-gradient(ellipse_at_top,#3a0a0d_0%,#141414_60%)]">
-      <Logo href={null} className="text-5xl md:text-6xl" />
-      <div className="mt-10 w-full max-w-sm rounded-tile bg-black/60 p-8 shadow-pop">
-        <h1 className="text-2xl font-bold">Connexion</h1>
-        <p className="mt-2 text-sm text-muted">
-          Utilise ton compte habituel. Ta séance reste ouverte 30 jours.
-        </p>
-        {message ? (
-          <p role="alert" className="mt-4 rounded-card bg-danger/15 p-3 text-sm text-danger">
-            {message}
+    <main className="grid min-h-dvh grid-rows-[minmax(16rem,42dvh)_1fr] md:grid-cols-[minmax(0,3fr)_minmax(24rem,2fr)] md:grid-rows-1">
+      <div className="safe-px flex items-end overflow-hidden bg-accent pb-4 text-accent-fg md:pb-8">
+        <Logo href={null} mono className="text-[clamp(7rem,21vw,24rem)] leading-[0.95]" />
+      </div>
+      <div className="safe-px safe-bottom flex flex-col md:justify-end">
+        <div className="max-w-xl py-8 md:px-4 md:py-12">
+          <h1 className="text-5xl">Connexion</h1>
+          <p className="mt-3 text-muted">
+            Utilise ton compte habituel. Ta séance reste ouverte 30 jours.
           </p>
-        ) : null}
-        {logout ? (
-          <p role="status" className="mt-4 rounded-card bg-white/10 p-3 text-sm">
-            Tu es déconnecté. À bientôt !
-          </p>
-        ) : null}
-        <form action={loginWithOidc} className="mt-6">
-          <input type="hidden" name="next" value={safeNextPath(next)} />
-          <Button type="submit" size="lg" className="w-full">
-            Se connecter
-          </Button>
-        </form>
+          {message ? (
+            <p role="alert" className="mt-4 rounded-card bg-danger/15 p-3 text-sm text-danger">
+              {message}
+            </p>
+          ) : null}
+          {logout ? (
+            <p role="status" className="mt-4 rounded-card bg-fg/10 p-3 text-sm">
+              Tu es déconnecté. À bientôt !
+            </p>
+          ) : null}
+          <form action={loginWithOidc} className="mt-6">
+            <input type="hidden" name="next" value={safeNextPath(next)} />
+            <Button type="submit" size="lg" className="w-full">
+              Se connecter
+            </Button>
+          </form>
+        </div>
       </div>
     </main>
   );

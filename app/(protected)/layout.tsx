@@ -12,7 +12,7 @@ export default async function ProtectedLayout({ children }: { children: ReactNod
     <>
       <a
         href="#contenu"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-card focus:bg-white focus:px-4 focus:py-2 focus:text-black"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-card focus:bg-fg focus:px-4 focus:py-2 focus:text-bg"
       >
         Aller au contenu
       </a>

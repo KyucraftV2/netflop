@@ -195,7 +195,7 @@ export function Toolbar({
         }}
         onFocusCapture={show}
         className={cn(
-          "safe-top safe-x absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-black/85 to-transparent transition-all duration-300",
+          "safe-top safe-x absolute inset-x-0 top-0 z-30 border-b border-line bg-bg transition-[translate,opacity] duration-300",
           visible ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-full opacity-0",
         )}
       >
@@ -206,7 +206,7 @@ export function Toolbar({
             </Link>
           </Button>
           <span
-            className="hidden h-7 items-center rounded-[4px] px-2 sm:flex"
+            className="hidden h-7 items-center rounded-sm px-2 sm:flex"
             style={{ backgroundColor: p.tileColor }}
           >
             <Image src={p.logo} alt={p.name} width={80} height={24} className="h-4 w-auto" />
@@ -260,7 +260,7 @@ export function Toolbar({
       {hint ? (
         <div
           role="status"
-          className="safe-px absolute inset-x-4 top-20 z-30 mx-auto max-w-md rounded-tile bg-surface p-4 text-sm shadow-pop"
+          className="safe-px absolute inset-x-4 top-20 z-30 mx-auto max-w-md rounded-tile border border-line bg-surface p-4 text-sm shadow-pop"
         >
           {hint}
         </div>

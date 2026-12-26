@@ -53,10 +53,10 @@ export function SoundOverlay({ frameRef }: { frameRef: RefObject<HTMLIFrameEleme
       onClick={unlock}
       className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-black/60 text-center"
     >
-      <span className="flex size-20 items-center justify-center rounded-pill bg-white text-black shadow-pop">
+      <span className="flex size-20 items-center justify-center rounded-tile bg-accent text-accent-fg shadow-pop">
         <Volume2 className="size-10" aria-hidden />
       </span>
-      <span className="text-lg font-bold">Appuie pour activer le son</span>
+      <span className="font-display text-4xl font-extrabold">Appuie pour activer le son</span>
     </button>
   );
 }
